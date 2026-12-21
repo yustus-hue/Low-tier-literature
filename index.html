@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6dbe8">
-<meta name="description" content="A DDLC-inspired mobile-friendly Tetris game with pinned touch controls, offline character illustrations and a hidden LowTierGod soundtrack.">
-<title>Literature Club — Block by Block</title>
+<meta name="description" content="DDLC-inspired Tetris game with responsive touch controls, character illustrations, dark mode and a hidden soundtrack toggle.">
+<title>DDLC — Literature Club Tetris</title>
 <style>
   :root{
     --ink:#503d55;--muted:#8d718d;--pink:#ef9fbd;--pink2:#f8c9d9;--cream:#fffaf6;
@@ -25,6 +25,7 @@
   h1{font-family:Georgia,serif;font-size:clamp(24px,4vw,36px);line-height:1;margin:0;letter-spacing:-.7px}
   .subtitle{font-size:12px;letter-spacing:2.6px;text-transform:uppercase;color:#a27f9c;margin-top:6px;font-weight:800}
   .header-actions{display:flex;gap:9px;align-items:center}
+  #musicBtn[hidden]{display:none!important}
   .pill{border:1px solid #e8cbdc;background:#fff9f6b8;border-radius:999px;padding:9px 13px;font-size:12px;font-weight:800;color:#936e91;box-shadow:0 4px 12px #9a6d8b10}
   .pill:hover,.pill:focus-visible{background:white;outline:2px solid #e6a8c4}
   .club-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
@@ -182,14 +183,17 @@
   @keyframes eyeBlink{0%,44%,48%,100%{transform:scaleY(1)}46%{transform:scaleY(.08)}}
   .touch-dock{z-index:45;}
   .dock-heading{gap:7px;}
-  .dock-ost-toggle{border:1px solid #e8d2e0;background:#fff7fa;color:#a27b9b;border-radius:999px;padding:4px 9px;font-size:9px;font-weight:950;letter-spacing:.4px;box-shadow:0 2px 8px #805a7910;min-height:24px;}
-  .dock-ost-toggle[aria-pressed="false"]{color:#b69eae;background:#f8f2f5;}
-  .dock-ost-toggle:focus-visible{outline:2px solid #d88cad;outline-offset:2px;}
+  /* OST switch is a normal-flow footer item, not fixed or pinned to the viewport. */
+  .ost-bottom-row{display:flex;justify-content:flex-end;align-items:center;margin:12px 0 0;padding:0 2px max(4px,env(safe-area-inset-bottom));}
+  .ost-symbol{width:30px;height:30px;display:grid;place-items:center;padding:0;border:1px solid #e8d2e0;border-radius:50%;background:rgba(255,247,250,.88);color:#9e7197;font-size:18px;line-height:1;box-shadow:0 2px 8px #805a7918;opacity:.72;transition:opacity .18s,transform .18s;}
+  .ost-symbol:hover{opacity:1;transform:translateY(-1px);}
+  .ost-symbol[aria-pressed="false"]{color:#b7a5b2;background:rgba(248,242,245,.94);opacity:.5;}
+  .ost-symbol:focus-visible{outline:2px solid #d88cad;outline-offset:3px;}
   .hidden-ost-frame{position:fixed!important;left:-10000px!important;top:-10000px!important;width:200px!important;height:200px!important;opacity:0!important;pointer-events:none!important;border:0!important;}
   .offline-note{font-size:9px;color:#a88ba1;line-height:1.45;margin:8px 0 0;}
   @media(max-width:1490px){.edge-gallery{opacity:.62;transform:translateY(-46%) scale(.78)}.edge-gallery.left{left:-36px}.edge-gallery.right{right:-36px}}
   @media(max-width:1180px){.edge-gallery{display:none}}
-  @media(max-width:680px){.club-card{min-height:92px}.avatar.art-frame{width:52px;height:52px;flex-basis:52px}.club-strip{margin-top:5px}.dock-heading{font-size:8px}.dock-ost-toggle{padding:3px 7px;font-size:8px}}
+  @media(max-width:680px){.club-card{min-height:92px}.avatar.art-frame{width:52px;height:52px;flex-basis:52px}.club-strip{margin-top:5px}.dock-heading{font-size:8px}}
   @media(prefers-reduced-motion:reduce){.art-frame svg,.side-portrait,.petal-field span{animation:none!important}}
 
 
@@ -216,8 +220,8 @@
   body.dark-mode .touch-dock{background:rgba(31,25,40,.97);border-color:#57435e;box-shadow:0 -8px 30px rgba(0,0,0,.42)}
   body.dark-mode .touch-btn{background:linear-gradient(180deg,#392d46,#2d2438);border-color:#5a4662;color:#f0d7e9;box-shadow:0 3px 7px #0003}
   body.dark-mode .touch-btn:active{background:#513b55}
-  body.dark-mode .dock-ost-toggle{background:#34283d;border-color:#654d69;color:#e8c5dc}
-  body.dark-mode .dock-ost-toggle[aria-pressed="false"]{background:#292330;color:#a894a7}
+  body.dark-mode .ost-symbol{background:rgba(52,40,61,.96);border-color:#654d69;color:#e8c5dc;box-shadow:0 2px 8px #0004}
+  body.dark-mode .ost-symbol[aria-pressed="false"]{background:rgba(41,35,48,.96);color:#a894a7}
   body.dark-mode .modal-card{background:#261f31;border-color:#5a425d;color:#f3e8f2}
   body.dark-mode .modal p{color:#d3bdd1}
   body.dark-mode .modal-close{color:#d4a9cc}
@@ -322,7 +326,7 @@
     </div>
     <div class="header-actions">
       <button class="pill" id="themeBtn" type="button" aria-pressed="false" aria-label="Enable dark mode">☾ Dark mode</button>
-      <button class="pill" id="musicBtn" aria-pressed="false">♫ Club music: off</button>
+      <button class="pill" id="musicBtn" aria-pressed="false" hidden>♫ Club music: off</button>
       <button class="pill" id="poemBtn">✎ Secret poem</button>
     </div>
   </header>
@@ -390,9 +394,10 @@
     <span>✿ A fan-made block game · Not affiliated with Team Salvato</span>
     <span class="asset-credit">Local illustrated fallback portraits always work offline · official sprite previews from <a href="https://www.spriters-resource.com/pc_computer/dokidokiliteratureclub/" target="_blank" rel="noopener noreferrer">The Spriters Resource</a> load when an internet connection is available</span>
   </div>
+  <div class="ost-bottom-row"><button class="ost-symbol" id="ostToggle" type="button" aria-pressed="true" aria-label="Turn hidden soundtrack off" title="Toggle hidden soundtrack; hold to change track">♫</button></div>
 </div>
 <nav class="touch-dock" id="touchDock" aria-label="Pinned touch controls">
-  <div class="dock-heading"><span>✿ TOUCH CONTROLS</span><span class="dock-hint">Hold ← / → / ↓ to repeat</span><button class="dock-ost-toggle" id="ostToggle" type="button" aria-pressed="true" title="Turn the hidden LowTierGod soundtrack off">♫ OST</button></div>
+  <div class="dock-heading"><span>✿ TOUCH CONTROLS</span><span class="dock-hint">Hold ← / → / ↓ to repeat</span></div>
   <div class="touch-pad">
     <button class="touch-btn" type="button" data-action="left" aria-label="Move left">←</button>
     <button class="touch-btn" type="button" data-action="rotate" aria-label="Rotate piece">↻</button>
@@ -515,50 +520,71 @@
   let ostLongPressTimer=null;
   let ostLongPressTriggered=false;
   try{ostEnabled=localStorage.getItem('ddlc-hidden-ost-off')!=='1'}catch(_){ostEnabled=true}
+  let ostFrameLoaded=false;
+  let ostUserInteracted=false;
+  let ostUnmuteAttempts=0;
   function ostUrl(){
-    const queue=ostTracks[ostTrackIndex].id;
-    return 'https://www.youtube-nocookie.com/embed/'+ostTracks[ostTrackIndex].id+
-      '?autoplay=1&mute=0&controls=0&disablekb=1&playsinline=1&rel=0&modestbranding=1&loop=1&enablejsapi=1&start='+ostTracks[ostTrackIndex].start+'&playlist='+encodeURIComponent(queue);
+    const track=ostTracks[ostTrackIndex];
+    const origin=location.origin && location.origin!=='null' ? '&origin='+encodeURIComponent(location.origin) : '';
+    return 'https://www.youtube-nocookie.com/embed/'+track.id+
+      '?autoplay=1&mute=1&controls=0&disablekb=1&playsinline=1&rel=0&modestbranding=1&loop=1&enablejsapi=1&start='+track.start+'&playlist='+encodeURIComponent(track.id)+origin;
   }
   function updateOstButton(){
-    ostToggle.textContent=ostEnabled?'♫ OST':'♪ OST';
+    ostToggle.textContent='♫';
     ostToggle.setAttribute('aria-pressed',String(ostEnabled));
-    ostToggle.title=ostEnabled?'Turn the hidden LowTierGod soundtrack off (hold to change compilation)':'Turn the hidden LowTierGod soundtrack on';
-    ostToggle.setAttribute('aria-label',ostEnabled?'Stop hidden LowTierGod soundtrack':'Start hidden LowTierGod soundtrack');
+    ostToggle.title=ostEnabled?'Turn hidden soundtrack off; hold to change compilation':'Turn hidden soundtrack on';
+    ostToggle.setAttribute('aria-label',ostEnabled?'Turn hidden soundtrack off':'Turn hidden soundtrack on');
   }
+  function sendOstCommand(func,args=[]){
+    if(!hiddenOstPlayer.contentWindow)return;
+    try{hiddenOstPlayer.contentWindow.postMessage(JSON.stringify({event:'command',func,args}), 'https://www.youtube-nocookie.com')}catch(_){}
+  }
+  function unmuteOstAfterGesture(){
+    if(!ostEnabled||!ostUserInteracted||!ostFrameLoaded||ostUnmuteAttempts>=5)return;
+    ostUnmuteAttempts++;
+    sendOstCommand('unMute');
+    sendOstCommand('setVolume',[75]);
+    sendOstCommand('playVideo');
+    if(ostUnmuteAttempts<5)setTimeout(()=>{if(ostEnabled)unmuteOstAfterGesture()},350);
+  }
+  hiddenOstPlayer.addEventListener('load',()=>{
+    ostFrameLoaded=true;
+    if(ostUserInteracted)unmuteOstAfterGesture();
+  });
   function startHiddenOst(){
     if(!ostEnabled)return;
     if(musicOn)toggleMusic();
+    ostFrameLoaded=false;ostUnmuteAttempts=0;
     hiddenOstPlayer.src=ostUrl();
     updateOstButton();
+    if(ostUserInteracted){setTimeout(unmuteOstAfterGesture,900)}
   }
   function stopHiddenOst(){
-    hiddenOstPlayer.src='about:blank';
+    hiddenOstPlayer.src='about:blank';ostFrameLoaded=false;
     updateOstButton();
   }
   function toggleHiddenOst(){
     ostEnabled=!ostEnabled;
     try{localStorage.setItem('ddlc-hidden-ost-off',ostEnabled?'0':'1')}catch(_){}
-    if(ostEnabled){startHiddenOst();toast('Hidden rage OST enabled. Browser autoplay may need a tap.')}else{stopHiddenOst();toast('Rage OST off. Peace has returned to the clubroom.');}
+    if(ostEnabled){ostUserInteracted=true;startHiddenOst()}else{stopHiddenOst()}
   }
   function cycleHiddenOst(){
     ostTrackIndex=(ostTrackIndex+1)%ostTracks.length;
     if(ostEnabled)startHiddenOst();
     toast('OST changed: '+ostTracks[ostTrackIndex].name);
   }
-  // Attempt autoplay as soon as the document opens. Most mobile browsers block audible
-  // autoplay until a gesture; the first tap/key retries playback without exposing the player.
+  // Start muted on load: browsers commonly block audible autoplay. The first page
+  // interaction is used to unmute the already-playing stream; the bottom glyph can
+  // always be tapped to explicitly start it with a user gesture.
   if(ostEnabled){setTimeout(startHiddenOst,650)}else{updateOstButton()}
-  const retryOstFromGesture=()=>{
-    if(!ostEnabled||!hiddenOstPlayer.contentWindow)return;
-    try{
-      hiddenOstPlayer.contentWindow.postMessage(JSON.stringify({event:'command',func:'unMute',args:[]}), '*');
-      hiddenOstPlayer.contentWindow.postMessage(JSON.stringify({event:'command',func:'setVolume',args:[65]}), '*');
-      hiddenOstPlayer.contentWindow.postMessage(JSON.stringify({event:'command',func:'playVideo',args:[]}), '*');
-    }catch(_){}
+  const noteFirstGesture=()=>{
+    if(!ostEnabled)return;
+    ostUserInteracted=true;
+    if(ostFrameLoaded)unmuteOstAfterGesture();
+    else if(!hiddenOstPlayer.src || hiddenOstPlayer.src==='about:blank')startHiddenOst();
   };
-  window.addEventListener('pointerdown',retryOstFromGesture,{once:true,passive:true});
-  window.addEventListener('keydown',retryOstFromGesture,{once:true});
+  window.addEventListener('pointerdown',noteFirstGesture,{once:true,passive:true});
+  window.addEventListener('keydown',noteFirstGesture,{once:true});
   ostToggle.addEventListener('click',()=>{
     if(ostLongPressTriggered){ostLongPressTriggered=false;return;}
     toggleHiddenOst();
