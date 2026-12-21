@@ -191,7 +191,9 @@
   .ost-symbol:hover{opacity:1;transform:translateY(-1px);}
   .ost-symbol[aria-pressed="false"]{color:#b7a5b2;background:rgba(248,242,245,.94);opacity:.5;}
   .ost-symbol:focus-visible{outline:2px solid #d88cad;outline-offset:3px;}
-  .hidden-ost-frame{position:fixed!important;left:-10000px!important;top:-10000px!important;width:200px!important;height:200px!important;opacity:0!important;pointer-events:none!important;border:0!important;}
+  .hidden-ost-frame{display:block;width:104px;height:58px;flex:0 0 104px;opacity:.28;pointer-events:auto;border:1px solid #b995b2;border-radius:6px;background:#211a2d;transition:opacity .2s;}
+  .hidden-ost-frame:focus,.hidden-ost-frame:hover{opacity:.9;}
+  .ost-bottom-row{gap:8px;}
   .offline-note{font-size:9px;color:#a88ba1;line-height:1.45;margin:8px 0 0;}
   @media(max-width:1490px){.edge-gallery{opacity:.62;transform:translateY(-46%) scale(.78)}.edge-gallery.left{left:-36px}.edge-gallery.right{right:-36px}}
   @media(max-width:1180px){.edge-gallery{display:none}}
@@ -410,12 +412,11 @@
     <button class="touch-btn wide" type="button" data-action="restart" aria-label="Restart game">↻ RESET</button>
   </div>
 </nav>
-<iframe id="hiddenOstPlayer" class="hidden-ost-frame" title="Hidden LowTierGod soundtrack" tabindex="-1" aria-hidden="true" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="modal-card"><button class="modal-close" id="modalClose" aria-label="Close">×</button><div class="modal-art" id="modalArt">✿</div><h2 id="modalTitle">A little note</h2><p id="modalText"></p><button class="primary" id="modalOk">Back to the club</button></div>
 </div>
-<div class="ost-bottom-row"><button class="ost-symbol" id="ostToggle" type="button" aria-pressed="true" aria-label="Turn hidden soundtrack off" title="Tap to toggle soundtrack; hold to change compilation">♫</button></div>
+<div class="ost-bottom-row"><iframe id="hiddenOstPlayer" class="hidden-ost-frame" title="LowTierGod compilation player" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe><button class="ost-symbol" id="ostToggle" type="button" aria-pressed="true" aria-label="Turn hidden soundtrack off" title="Tap to toggle soundtrack; hold to change compilation">♫</button></div>
 <script>
 (() => {
   'use strict';
@@ -507,101 +508,39 @@
   function sfx(freq=440,duration=.06){if(musicOn)tone(freq,duration,.025,'triangle')}
   function musicTick(){if(!musicOn)return;const i=noteIndex%melody.length;const a=getAudio();if(!a)return;const chord=chords[Math.floor(noteIndex/4)%chords.length];tone(melody[i],.28,.018,'triangle');if(noteIndex%4===0){chord.forEach((f,j)=>setTimeout(()=>{if(musicOn)tone(f,.45,.012,'sine')},j*23))}noteIndex++}
   function toggleMusic(){musicOn=!musicOn;$('musicBtn').textContent=musicOn?'♫ Club music: on':'♫ Club music: off';$('musicBtn').setAttribute('aria-pressed',String(musicOn));if(musicOn){getAudio();musicTick();musicTimer=setInterval(musicTick,310);toast('A little melody for the clubroom ♫')}else{clearInterval(musicTimer);musicTimer=null}}
-  // Hidden LowTierGod compilation streams. These are external YouTube embeds, not bundled audio files;
-  // the YouTube compilation necessarily needs internet access and browser autoplay permission.
+  // LowTierGod compilation videos. The tiny visible player is intentionally kept on-page.
+  // Autoplay starts muted (the browser's normal policy); the first user tap requests sound.
   const hiddenOstPlayer=$('hiddenOstPlayer');
   const ostToggle=$('ostToggle');
-  // A troll-channel uploads roster, not the official LowTierGod channel.
-  // Yickadee Yuks is a third-party LTG troll/compilation channel with 145 uploads.
-  // YouTube supplies the channel's upload playlist; shuffle is enabled through the player API.
   const ostTracks=[
-    {channelId:'UCzC7TJnZ7B9Hh6PFWS5ZScA',name:'Yickadee Yuks — troll-channel uploads (145 videos)'}
+    {id:'Ej2DqzVBMb4',name:'Ultimate LowTierGod Rage Compilation',start:58},
+    {id:'8jKDcgaH6PI',name:'Ultimate LowTierGod Rage Compilation — January 2026',start:0},
+    {id:'sioXF-kZak0',name:'LowTierGod Lowlight Compilation of 2025',start:0},
+    {id:'nk16YS1Ro20',name:'LowTierGod Obliterated by King — Tekken 8',start:0}
   ];
-  let ostTrackIndex=0;
-  let ostEnabled=true;
-  let ostLongPressTimer=null;
-  let ostLongPressTriggered=false;
+  let ostTrackIndex=Math.floor(Math.random()*ostTracks.length);
+  let ostEnabled=true,ostLongPressTimer=null,ostLongPressTriggered=false;
   try{ostEnabled=localStorage.getItem('ddlc-hidden-ost-off')!=='1'}catch(_){ostEnabled=true}
-  let ostFrameLoaded=false;
-  let ostUserInteracted=false;
-  let ostUnmuteAttempts=0;
+  let ostFrameLoaded=false,ostUserInteracted=false,ostUnmuteAttempts=0;
   function ostUrl(muted=true){
     const track=ostTracks[ostTrackIndex];
-    const origin=location.origin && location.origin!=='null' ? '&origin='+encodeURIComponent(location.origin) : '';
-    return 'https://www.youtube-nocookie.com/embed?autoplay=1&mute='+(muted?'1':'0')+
-      '&controls=0&disablekb=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&listType=user_uploads&list='+
-      encodeURIComponent(track.channelId)+'&shuffle=1'+origin;
+    const origin=location.origin&&location.origin!=='null'?'&origin='+encodeURIComponent(location.origin):'';
+    return 'https://www.youtube-nocookie.com/embed/'+track.id+'?autoplay=1&mute='+(muted?'1':'0')+
+      '&controls=0&disablekb=1&playsinline=1&rel=0&modestbranding=1&loop=1&enablejsapi=1&start='+track.start+'&playlist='+encodeURIComponent(track.id)+origin;
   }
-  function updateOstButton(){
-    ostToggle.textContent='♫';
-    ostToggle.setAttribute('aria-pressed',String(ostEnabled));
-    ostToggle.title=ostEnabled?'Turn hidden soundtrack off; hold to change compilation':'Turn hidden soundtrack on';
-    ostToggle.setAttribute('aria-label',ostEnabled?'Turn hidden soundtrack off':'Turn hidden soundtrack on');
-  }
-  function sendOstCommand(func,args=[]){
-    if(!hiddenOstPlayer.contentWindow)return;
-    try{hiddenOstPlayer.contentWindow.postMessage(JSON.stringify({event:'command',func,args}), 'https://www.youtube-nocookie.com')}catch(_){}
-  }
-  function unmuteOstAfterGesture(){
-    if(!ostEnabled||!ostUserInteracted||!ostFrameLoaded||ostUnmuteAttempts>=5)return;
-    ostUnmuteAttempts++;
-    sendOstCommand('unMute');
-    sendOstCommand('setVolume',[75]);
-    sendOstCommand('playVideo');
-    sendOstCommand('setShuffle',[true]);
-    if(ostUnmuteAttempts<5)setTimeout(()=>{if(ostEnabled)unmuteOstAfterGesture()},350);
-  }
-  hiddenOstPlayer.addEventListener('load',()=>{
-    ostFrameLoaded=true;
-    // Shuffle the channel upload roster and advance so a fresh random item starts per visit.
-    sendOstCommand('setShuffle',[true]);
-    setTimeout(()=>{if(ostEnabled){sendOstCommand('nextVideo');if(ostUserInteracted)unmuteOstAfterGesture()}},500);
-  });
-  function startHiddenOst(){
-    if(!ostEnabled)return;
-    if(musicOn)toggleMusic();
-    ostFrameLoaded=false;ostUnmuteAttempts=0;
-    // If a real gesture has happened, request an audible autoplay directly in the
-    // iframe navigation. This is more reliable than trying to unmute asynchronously.
-    hiddenOstPlayer.src=ostUrl(false);
-    updateOstButton();
-    if(ostUserInteracted){setTimeout(unmuteOstAfterGesture,900)}
-  }
-  function stopHiddenOst(){
-    hiddenOstPlayer.src='about:blank';ostFrameLoaded=false;
-    updateOstButton();
-  }
-  function toggleHiddenOst(){
-    ostEnabled=!ostEnabled;
-    try{localStorage.setItem('ddlc-hidden-ost-off',ostEnabled?'0':'1')}catch(_){}
-    if(ostEnabled){ostUserInteracted=true;startHiddenOst()}else{stopHiddenOst()}
-  }
-  function cycleHiddenOst(){
-    ostTrackIndex=(ostTrackIndex+1)%ostTracks.length;
-    if(ostEnabled)startHiddenOst();
-    toast('OST changed: '+ostTracks[ostTrackIndex].name);
-  }
-  // Request audible autoplay immediately on page load. Browsers may still block
-  // unprompted sound; on the first real gesture, explicitly play/unmute the stream.
-  if(ostEnabled){setTimeout(startHiddenOst,650)}else{updateOstButton()}
-  const noteFirstGesture=(event)=>{
-    if(!ostEnabled || event?.target?.closest?.('#ostToggle'))return;
-    ostUserInteracted=true;
-    // Do not reload/restart the compilation: ask the already-loaded player to play audibly.
-    unmuteOstAfterGesture();
-    window.removeEventListener('pointerdown',noteFirstGesture,true);
-    window.removeEventListener('keydown',noteFirstGesture,true);
-  };
-  window.addEventListener('pointerdown',noteFirstGesture,true);
-  window.addEventListener('keydown',noteFirstGesture,true);
-  ostToggle.addEventListener('click',()=>{
-    if(ostLongPressTriggered){ostLongPressTriggered=false;return;}
-    toggleHiddenOst();
-  });
-  ostToggle.addEventListener('pointerdown',()=>{
-    ostLongPressTriggered=false;
-    ostLongPressTimer=setTimeout(()=>{ostLongPressTriggered=true;cycleHiddenOst()},750);
-  });
+  function updateOstButton(){ostToggle.textContent='♫';ostToggle.setAttribute('aria-pressed',String(ostEnabled));ostToggle.title=ostEnabled?'Turn soundtrack off; hold to change video':'Turn soundtrack on';ostToggle.setAttribute('aria-label',ostEnabled?'Turn soundtrack off':'Turn soundtrack on')}
+  function sendOstCommand(func,args=[]){if(hiddenOstPlayer.contentWindow){try{hiddenOstPlayer.contentWindow.postMessage(JSON.stringify({event:'command',func,args}),'https://www.youtube-nocookie.com')}catch(_){}}}
+  function unmuteOstAfterGesture(){if(!ostEnabled||!ostUserInteracted||!ostFrameLoaded||ostUnmuteAttempts>=4)return;ostUnmuteAttempts++;sendOstCommand('unMute');sendOstCommand('setVolume',[100]);sendOstCommand('playVideo');if(ostUnmuteAttempts<4)setTimeout(()=>unmuteOstAfterGesture(),450)}
+  hiddenOstPlayer.addEventListener('load',()=>{ostFrameLoaded=true;if(ostUserInteracted)setTimeout(unmuteOstAfterGesture,250)});
+  function startHiddenOst(){if(!ostEnabled)return;if(musicOn)toggleMusic();ostFrameLoaded=false;ostUnmuteAttempts=0;hiddenOstPlayer.src=ostUrl(true);updateOstButton();if(ostUserInteracted)setTimeout(unmuteOstAfterGesture,1000)}
+  function stopHiddenOst(){hiddenOstPlayer.src='about:blank';ostFrameLoaded=false;updateOstButton()}
+  function toggleHiddenOst(){ostEnabled=!ostEnabled;try{localStorage.setItem('ddlc-hidden-ost-off',ostEnabled?'0':'1')}catch(_){}if(ostEnabled){ostUserInteracted=true;startHiddenOst()}else stopHiddenOst()}
+  function cycleHiddenOst(){ostTrackIndex=(ostTrackIndex+1)%ostTracks.length;if(ostEnabled)startHiddenOst();toast('OST changed: '+ostTracks[ostTrackIndex].name)}
+  if(ostEnabled){setTimeout(startHiddenOst,300)}else updateOstButton();
+  const noteFirstGesture=(event)=>{if(!ostEnabled||event?.target?.closest?.('#ostToggle'))return;ostUserInteracted=true;unmuteOstAfterGesture();window.removeEventListener('pointerdown',noteFirstGesture,true);window.removeEventListener('keydown',noteFirstGesture,true)};
+  window.addEventListener('pointerdown',noteFirstGesture,true);window.addEventListener('keydown',noteFirstGesture,true);
+  ostToggle.addEventListener('click',()=>{if(ostLongPressTriggered){ostLongPressTriggered=false;return}toggleHiddenOst()});
+  ostToggle.addEventListener('pointerdown',()=>{ostLongPressTriggered=false;ostLongPressTimer=setTimeout(()=>{ostLongPressTriggered=true;cycleHiddenOst()},750)});
   ['pointerup','pointerleave','pointercancel'].forEach(ev=>ostToggle.addEventListener(ev,()=>clearTimeout(ostLongPressTimer)));
   // Remote DDLC sprite previews are progressive enhancements; the bundled SVG portraits remain visible offline.
   document.querySelectorAll('.art-frame .official-art').forEach(img=>{
