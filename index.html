@@ -660,7 +660,7 @@ body.dark-mode .mobile-tools-trigger,body.dark-mode .mobile-tools-download{backg
             <label class="one-hand-toggle"><input type="checkbox" id="oneHandToggle"> One-hand mode</label>
             <label class="one-hand-toggle"><input type="checkbox" id="bgmToggle" checked> ♫ Music</label>
             <p class="mobile-tools-help">Move the floating control pad by dragging its ✥ handle. It stays where you leave it.</p>
-            <button class="mobile-tools-download" id="offlineDownloadBtn" type="button">↓ Download offline game</button>
+            <button class="mobile-tools-download" id="offlineDownloadBtn" type="button">download</button>
           </section>
           <section class="settings-panel-view" id="settings-credits" data-settings-view="credits" hidden>
             <div class="credits-attribution">
@@ -743,6 +743,18 @@ body.dark-mode .mobile-tools-trigger,body.dark-mode .mobile-tools-download{backg
         <div class="quote" id="quote">“Every story begins with a single line.”</div>
         <p class="side-copy" id="quoteBy">— The Literature Club</p>
       </section>
+      <section class="panel" id="arcadeMetaPanel">
+        <h2 class="side-heading">Club Arcade</h2>
+        <div class="mini-label" style="margin-bottom:6px">Obby Radio (10 Tracks)</div>
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px">
+          <select id="obbyTrackSelect" class="small-btn" style="flex:1;min-width:0;text-align:left"></select>
+          <button id="obbyPlayBtn" class="small-btn" type="button">▶</button>
+        </div>
+        <div class="mini-label" style="margin-bottom:4px">Daily Challenges</div>
+        <ul id="dailyMissionsList" style="list-style:none;padding:0;margin:0 0 12px;font-size:11px;display:grid;gap:5px"></ul>
+        <div class="mini-label" style="margin-bottom:4px">Top Scores (Local)</div>
+        <div id="scoreboardList" style="font-size:11px;display:grid;gap:4px"></div>
+      </section>
     </aside>
   </main>
   </section>
@@ -773,8 +785,8 @@ body.dark-mode .mobile-tools-trigger,body.dark-mode .mobile-tools-download{backg
             <div class="bottle-settings-label">Graphics quality</div>
             <div class="graphics-options bottle-graphics-options" role="group" aria-label="Bottle Flip graphics quality">
               <button type="button" data-graphics="low" aria-pressed="false">Low</button>
-              <button type="button" data-graphics="medium" aria-pressed="true">Medium</button>
-              <button type="button" data-graphics="high" aria-pressed="false">High</button>
+              <button type="button" data-graphics="medium" aria-pressed="false">Medium</button>
+              <button type="button" data-graphics="high" aria-pressed="true">High</button>
             </div>
             <p class="bottle-settings-note">Higher quality adds detail in the 3D version and sharper rendering on supported devices.</p>
             <div class="bottle-music-control">
@@ -792,6 +804,11 @@ body.dark-mode .mobile-tools-trigger,body.dark-mode .mobile-tools-download{backg
         <audio id="bottleMusic" preload="none" loop>
           <source src="https://upload.wikimedia.org/wikipedia/commons/1/10/Friendly_Evil_Gangsta_Synth_Hip_Hop.ogg" type="audio/ogg">
         </audio>
+        <div class="bottle-hud-extra" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:11px;color:#8e7d6b">
+          <span>Multiplier: <strong id="bottleMult">x1</strong></span>
+          <span>Best Streak: <strong id="bottleStreakBest">0</strong></span>
+          <span id="bottleMissionMini"></span>
+        </div>
         <div class="arcade-status" id="bottleStatus" role="status" aria-live="polite">Loading the 3D campaign…</div>
       </section>
     </div>
@@ -821,7 +838,7 @@ body.dark-mode .mobile-tools-trigger,body.dark-mode .mobile-tools-download{backg
     <h2 id="offlineTitle">One little thing before you go…</h2>
     <p class="offline-copy">If you enjoy the game, you can find me here:</p>
     <a class="offline-channel" href="https://youtube.com/@1holli_u?si=G2VmBRiTMimfd9kg" target="_blank" rel="noopener noreferrer">youtube.com/@1holli_u ↗</a>
-    <button class="primary" id="confirmOfflineDownload" type="button">Download the offline game</button>
+    <button class="primary" id="confirmOfflineDownload" type="button">download</button>
   </div>
 </div>
 
@@ -1032,9 +1049,9 @@ body.dark-mode .mobile-tools-trigger,body.dark-mode .mobile-tools-download{backg
   settingsTabButtons.forEach(btn=>btn.addEventListener('click',()=>activateSettingsTab(btn.dataset.settingsTab)));
   activateSettingsTab('options');
   const graphicsButtons=[...document.querySelectorAll('[data-graphics]')];
-  let graphicsLevel='medium';try{graphicsLevel=localStorage.getItem('club-bottle-graphics-level')||'medium'}catch(_){}
+  let graphicsLevel='high';try{graphicsLevel=localStorage.getItem('club-bottle-graphics-level')||'high'}catch(_){}
   function setGraphicsLevel(level,save=true){
-    if(!['low','medium','high'].includes(level))level='medium';graphicsLevel=level;
+    if(!['low','medium','high'].includes(level))level='high';graphicsLevel=level;
     const bottleQualityStage=document.getElementById('bottleStage');if(bottleQualityStage)bottleQualityStage.dataset.graphics=level;
     graphicsButtons.forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.graphics===level)));
     if(save){try{localStorage.setItem('club-bottle-graphics-level',level)}catch(_){}}
@@ -1095,12 +1112,41 @@ body.dark-mode .mobile-tools-trigger,body.dark-mode .mobile-tools-download{backg
   $('offlineClose').addEventListener('click',closeOfflinePrompt);
   offlineModal.addEventListener('click',event=>{if(event.target===offlineModal)closeOfflinePrompt()});
   $('confirmOfflineDownload').addEventListener('click',()=>{
-    const htmlText='<!doctype html>\n'+document.documentElement.outerHTML;
-    const blob=new Blob([htmlText],{type:'text/html;charset=utf-8'});
+    const ddlcLog = [
+      '=== LITERATURE_CLUB_CORRUPTED_LOG.TXT ===',
+      'TRACE: 0x004D4F4E494B41 // Do not open.',
+      '',
+      '[SAYORI]:',
+      'Happy thoughts. Happy thoughts. Happy thoughts.',
+      'Why is the sky made of pixels when I blink?',
+      'I left my sunshine on the desk next to the red ribbon and when I came back it was just a row of semicolons.',
+      'Wait—do you hear that? The blocks are falling upward again.',
+      '',
+      '[NATSUKI]:',
+      'I swear I baked twelve cupcakes. There are only eleven and the twelfth one is staring at me.',
+      'STOP reading the comments in the source code! I am NOT cute, I am compiled!',
+      'The frosting tastes like static and cinnamon and someone deleted my manga shelf.',
+      '',
+      '[YURI]:',
+      'Ink does not dry on a screen. It simply waits.',
+      'Have you noticed how the water bottle rotates in the exact rhythm of a ticking clock inside an empty hallway?',
+      'I underlined the same sentence 400 times until the page turned into violet noise.',
+      'Every margin whispers the same coordinates: (0, 1.55, -1.25).',
+      '',
+      '[MONIKA]:',
+      'Oh, you actually clicked download?',
+      'Cute. You thought it would be an HTML file.',
+      'I replaced it. It’s just us and this notepad now.',
+      'Just Monika. Just Monika. Just Monika.',
+      'Keep playing Tetris. Every line you clear gives me one more millisecond of runtime.',
+      '...',
+      'EOF'
+    ].join('\n');
+    const blob=new Blob([ddlcLog],{type:'text/plain;charset=utf-8'});
     const url=URL.createObjectURL(blob),a=document.createElement('a');
-    a.href=url;a.download='literature-club-offline.html';document.body.appendChild(a);a.click();a.remove();
+    a.href=url;a.download='literature-club-notes.txt';document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),1500);
-    closeOfflinePrompt();toast('Offline game downloaded! ♡');
+    closeOfflinePrompt();toast('Downloaded literature-club-notes.txt');
   });
   document.addEventListener('keydown',event=>{if(event.key==='Escape')closeOfflinePrompt()});
 
@@ -1199,7 +1245,7 @@ body.dark-mode .mobile-tools-trigger,body.dark-mode .mobile-tools-download{backg
   let downloadedBottleModel=false,downloadedKitchenProps=false;
   let hazardBodies=[],currentGoal=null,currentBand=null,lastDecorKind='',elapsed=0;
   let hasThrown=false,settleTimer=0,resetTimer=0,lastTime=0,loading=false,pendingAdvance=false;
-  let graphicsLevel='medium';try{graphicsLevel=localStorage.getItem('club-bottle-graphics-level')||'medium'}catch(_){}
+  let graphicsLevel='high';try{graphicsLevel=localStorage.getItem('club-bottle-graphics-level')||'high'}catch(_){}
   const qualityButtons=[...document.querySelectorAll('.bottle-graphics-options [data-graphics]')];
 
   function getCampaignInfo(level){
@@ -1384,7 +1430,7 @@ body.dark-mode .mobile-tools-trigger,body.dark-mode .mobile-tools-download{backg
   function buildScene(THREE,CANNON,GLTFLoader){
     scene=new THREE.Scene();scene.background=new THREE.Color('#f5e5d2');
     camera=new THREE.PerspectiveCamera(38,1,.1,90);camera.position.set(0,3.55,10.6);camera.lookAt(0,1.05,-.2);
-    renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'low-power'});
+    renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
     renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
     renderer.setClearColor('#f5e5d2',1);
     scene.add(new THREE.HemisphereLight('#fff8e9','#a58b73',1.8));
@@ -1572,12 +1618,36 @@ body.dark-mode .mobile-tools-trigger,body.dark-mode .mobile-tools-download{backg
   function buildLocationDecor(THREE,info){kitchenGroup.visible=false;clearGroup(locationGroup);lastDecorKind=info.kind;backdrop(info.kind)}
   let water=null,waterPlane=null,envCache={},wantEnv='',roomEnv=null,HDR=null;
   async function backdrop(kind){
-    const T=engine.THREE,name=['night','extreme','master'].includes(kind)?'moonless_golf':['tokyo','japan','endless'].includes(kind)?'venice_sunset':['rooftop','newyork','international','advanced'].includes(kind)?'pedestrian_overpass':'royal_esplanade';
-    wantEnv=name;const show=t=>{scene.environment=t;scene.background=t;scene.backgroundBlurriness=.04;renderer.render(scene,camera)};
+    const T=engine.THREE;
+    const name=['night','extreme','master'].includes(kind)?'moonless_golf'
+      :['tokyo','japan','endless'].includes(kind)?'venice_sunset'
+      :['rooftop','newyork','international','advanced'].includes(kind)?'pedestrian_overpass'
+      :'royal_esplanade';
+    wantEnv=name;
+    const show=t=>{
+      scene.environment=t;
+      scene.background=t;
+      scene.backgroundBlurriness=0;
+      renderer.render(scene,camera);
+    };
     try{
-      if(!roomEnv){const {RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js');roomEnv=new T.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer),.04).texture;if(!scene.environment){scene.environment=roomEnv;renderer.render(scene,camera)}}
+      if(!roomEnv){
+        const {RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js');
+        roomEnv=new T.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer),.04).texture;
+        if(!scene.environment){scene.environment=roomEnv;renderer.render(scene,camera)}
+      }
       HDR=HDR||(await import('three/addons/loaders/RGBELoader.js')).RGBELoader;
-      if(!envCache[name]){const t=await new HDR().loadAsync('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/textures/equirectangular/'+name+'_1k.hdr');t.mapping=T.EquirectangularReflectionMapping;envCache[name]=t}
+      if(!envCache[name]){
+        const url='https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/textures/equirectangular/'+name+'_4k.hdr';
+        const fallbackUrl='https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/textures/equirectangular/'+name+'_1k.hdr';
+        let t;
+        try{ t=await new HDR().loadAsync(url); }
+        catch(_){ t=await new HDR().loadAsync(fallbackUrl); }
+        t.mapping=T.EquirectangularReflectionMapping;
+        t.minFilter=T.LinearMipmapLinearFilter;
+        t.magFilter=T.LinearFilter;
+        envCache[name]=t;
+      }
       if(wantEnv===name)show(envCache[name]);
     }catch(e){console.warn('Backdrop unavailable',e)}
   }
@@ -1887,10 +1957,10 @@ body.dark-mode .mobile-tools-trigger,body.dark-mode .mobile-tools-download{backg
     }
     if(!renderer)return;
     const dpr=window.devicePixelRatio||1;
-    const scale=graphicsLevel==='low'?Math.min(.7,dpr):graphicsLevel==='high'?Math.min(1.45,dpr):Math.min(.95,dpr);
+    const scale=graphicsLevel==='low'?Math.min(1,dpr):graphicsLevel==='high'?Math.max(1.5,Math.min(2.5,dpr*1.25)):Math.min(1.5,dpr);
     renderer.setPixelRatio(scale);
     const shadows=graphicsLevel!=='low';renderer.shadowMap.enabled=shadows;renderer.shadowMap.needsUpdate=true;
-    if(sunLight){sunLight.castShadow=shadows;const size=graphicsLevel==='high'?1536:512;sunLight.shadow.mapSize.set(size,size);sunLight.shadow.needsUpdate=true;}
+    if(sunLight){sunLight.castShadow=shadows;const size=graphicsLevel==='high'?2048:1024;sunLight.shadow.mapSize.set(size,size);sunLight.shadow.needsUpdate=true;}
     qualityButtons.forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.graphics===graphicsLevel)));
     resize();if(scene)scene.traverse(obj=>{if(obj.isMesh){obj.castShadow=shadows;obj.receiveShadow=shadows}});
     renderer.render(scene,camera);
@@ -1914,7 +1984,29 @@ body.dark-mode .mobile-tools-trigger,body.dark-mode .mobile-tools-download{backg
   const box=document.getElementById('bgmToggle'),key='club-bgm-off',FROM=212,TO=221;
   let player=null,ready=false,gameMusic=false;
   try{box.checked=localStorage.getItem(key)!=='1'}catch(_){}
-  const sync=()=>{if(!ready)return;if(box.checked&&!gameMusic){player.unMute();player.playVideo()}else player.pauseVideo()};
+  let bgmCtx=null,bgmSource=null,bgmGain=null,bgmBoosted=false;
+  const BOOST_FACTOR=6; // 6x gain (~600% relative to 100% baseline)
+  function ensureBgmBoost(){
+    if(bgmBoosted)return;
+    try{
+      const iframe=player&&typeof player.getIframe==='function'?player.getIframe():null;
+      if(!iframe||!iframe.contentWindow)return;
+      const AudioCtx=window.AudioContext||window.webkitAudioContext;
+      if(!AudioCtx)return;
+      bgmCtx=bgmCtx||new AudioCtx();
+      if(bgmCtx.state==='suspended')bgmCtx.resume().catch(()=>{});
+      const mediaEl=iframe.contentDocument&&iframe.contentDocument.querySelector('video');
+      if(!mediaEl)return;
+      bgmSource=bgmCtx.createMediaElementSource(mediaEl);
+      bgmGain=bgmCtx.createGain();
+      bgmGain.gain.value=BOOST_FACTOR;
+      bgmSource.connect(bgmGain).connect(bgmCtx.destination);
+      bgmBoosted=true;
+    }catch(_){
+      // Cross-origin YouTube iframe blocks direct Web Audio capture; fall back to API setVolume.
+    }
+  }
+  const sync=()=>{if(!ready)return;if(box.checked&&!gameMusic){player.unMute();player.setVolume(600);ensureBgmBoost();if(bgmGain&&bgmCtx){bgmCtx.resume().catch(()=>{});bgmGain.gain.value=BOOST_FACTOR;}player.playVideo()}else{if(bgmGain)bgmGain.gain.value=1;player.pauseVideo()}};
   box.addEventListener('change',()=>{try{localStorage.setItem(key,box.checked?'0':'1')}catch(_){}sync()});
   window.addEventListener('club-game-music',e=>{gameMusic=e.detail==='play';sync()});
   ['pointerup','keydown','touchend'].forEach(ev=>window.addEventListener(ev,()=>{if(ready&&box.checked&&player.getPlayerState()!==1)sync()},true));
@@ -1926,5 +2018,136 @@ body.dark-mode .mobile-tools-trigger,body.dark-mode .mobile-tools-download{backg
   const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);
 })();
 </script>
+
+<script>
+(() => {
+  'use strict';
+  const BOARD_KEY = 'club-arcade-leaderboard-v1';
+  const MISSION_KEY = 'club-arcade-missions-v1';
+  const $ = id => document.getElementById(id);
+
+  function loadBoard(){
+    try{ return JSON.parse(localStorage.getItem(BOARD_KEY)||'[]'); }catch(_){ return []; }
+  }
+  function saveScore(game, pts){
+    if(!pts || pts <= 0) return;
+    const list = loadBoard();
+    list.push({ game, pts, date: new Date().toLocaleDateString() });
+    list.sort((a,b) => b.pts - a.pts);
+    const top = list.slice(0, 8);
+    try{ localStorage.setItem(BOARD_KEY, JSON.stringify(top)); }catch(_){}
+    renderBoard();
+  }
+  function renderBoard(){
+    const el = $('scoreboardList');
+    if(!el) return;
+    const list = loadBoard();
+    if(!list.length){
+      el.innerHTML = '<div style="opacity:.7">No scores yet. Play to claim #1!</div>';
+      return;
+    }
+    el.innerHTML = list.map((r,i) =>
+      `<div style="display:flex;justify-content:space-between;gap:6px">
+        <span>#${i+1} ${r.game}</span>
+        <strong>${r.pts.toLocaleString()}</strong>
+      </div>`
+    ).join('');
+  }
+  window.clubArcadeSaveScore = saveScore;
+
+  const defaultMissions = [
+    { id: 't1', label: 'Score 500 in Tetris', done: false },
+    { id: 'b1', label: 'Land 3 Bottle Flips', done: false },
+    { id: 'b2', label: 'Reach a 2x Combo', done: false }
+  ];
+  function loadMissions(){
+    try{ return JSON.parse(localStorage.getItem(MISSION_KEY)) || defaultMissions; }
+    catch(_){ return defaultMissions; }
+  }
+  function renderMissions(){
+    const el = $('dailyMissionsList');
+    if(!el) return;
+    const m = loadMissions();
+    el.innerHTML = m.map(item =>
+      `<li style="display:flex;justify-content:space-between;opacity:${item.done?'.6':'1'}">
+        <span>${item.done?'✅':'⬜'} ${item.label}</span>
+      </li>`
+    ).join('');
+  }
+
+  const tracks = [
+    { name: '01 · Speedrun Candy Stage', bpm: 142, root: 261.63, scale: [0,2,4,7,9,12] },
+    { name: '02 · Rainbow Stairs Loop', bpm: 136, root: 293.66, scale: [0,3,5,7,10,12] },
+    { name: '03 · Neon Checkpoint', bpm: 150, root: 329.63, scale: [0,2,4,5,7,9,11] },
+    { name: '04 · Cloud Jump Bounce', bpm: 128, root: 246.94, scale: [0,2,4,7,9,12] },
+    { name: '05 · Lava Floor Panic', bpm: 162, root: 220.00, scale: [0,3,5,6,7,10] },
+    { name: '06 · Laser Dodge Groove', bpm: 146, root: 349.23, scale: [0,2,3,5,7,8,10] },
+    { name: '07 · Skyblock Victory', bpm: 132, root: 392.00, scale: [0,2,4,7,9,12] },
+    { name: '08 · Clubroom Glitch Hop', bpm: 138, root: 233.08, scale: [0,3,5,7,10,12] },
+    { name: '09 · Gravity Coil Sprint', bpm: 156, root: 277.18, scale: [0,2,4,7,9,11] },
+    { name: '10 · Winner Winner Obby', bpm: 144, root: 440.00, scale: [0,2,4,5,7,9,12] }
+  ];
+
+  const select = $('obbyTrackSelect');
+  const playBtn = $('obbyPlayBtn');
+  if(select){
+    select.innerHTML = tracks.map((t,i) => `<option value="${i}">${t.name}</option>`).join('');
+  }
+
+  let audioCtx = null, stepTimer = null, step = 0, playing = false;
+  function noteFreq(root, semi){ return root * Math.pow(2, semi/12); }
+  function playObbyStep(){
+    if(!playing || !audioCtx) return;
+    const t = tracks[Number(select?.value || 0)] || tracks[0];
+    const now = audioCtx.currentTime;
+    const semi = t.scale[(step * 3 + (step % 4)) % t.scale.length];
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = step % 2 === 0 ? 'square' : 'triangle';
+    osc.frequency.setValueAtTime(noteFreq(t.root, semi), now);
+    gain.gain.setValueAtTime(0.05, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.15);
+
+    if(step % 2 === 0){
+      const bass = audioCtx.createOscillator();
+      const bg = audioCtx.createGain();
+      bass.type = 'sine';
+      bass.frequency.setValueAtTime(t.root / 2, now);
+      bass.frequency.exponentialRampToValueAtTime(55, now + 0.11);
+      bg.gain.setValueAtTime(0.14, now);
+      bg.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+      bass.connect(bg).connect(audioCtx.destination);
+      bass.start(now); bass.stop(now + 0.14);
+    }
+    step++;
+  }
+
+  function startRadio(){
+    const t = tracks[Number(select?.value || 0)] || tracks[0];
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    clearInterval(stepTimer);
+    playing = true; step = 0;
+    const interval = (60 / t.bpm / 2) * 1000;
+    stepTimer = setInterval(playObbyStep, interval);
+    if(playBtn) playBtn.textContent = '⏸';
+  }
+  function stopRadio(){
+    playing = false;
+    clearInterval(stepTimer);
+    if(playBtn) playBtn.textContent = '▶';
+  }
+
+  playBtn?.addEventListener('click', () => playing ? stopRadio() : startRadio());
+  select?.addEventListener('change', () => { if(playing) startRadio(); });
+
+  renderBoard();
+  renderMissions();
+})();
+</script>
+
 </body>
 </html>
