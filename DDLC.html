@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6dbe8">
+<meta name="description" content="A DDLC-inspired mobile-friendly Tetris game with pinned touch controls, offline character illustrations and a hidden LowTierGod soundtrack.">
+<title>Literature Club — Block by Block</title>
+<style>
+  :root{
+    --ink:#503d55;--muted:#8d718d;--pink:#ef9fbd;--pink2:#f8c9d9;--cream:#fffaf6;
+    --lav:#d9c8ef;--lilac:#a68acb;--shadow:0 16px 42px rgba(104,67,103,.15);
+  }
+  *{box-sizing:border-box}
+  html{min-height:100%;background:#f8e9ee}
+  body{margin:0;min-height:100vh;color:var(--ink);font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;
+    background:radial-gradient(circle at 12% 9%,#fff8f4 0 7%,transparent 28%),radial-gradient(circle at 88% 20%,#f0dff4 0 5%,transparent 25%),linear-gradient(145deg,#fae8ed,#f4e8f7 55%,#fff4e8);overflow-x:hidden}
+  body:before,body:after{content:"✿";position:fixed;z-index:0;pointer-events:none;color:rgba(226,143,178,.18);font-size:190px;line-height:1;top:7%;left:-55px;transform:rotate(-18deg)}
+  body:after{content:"✧";font-size:250px;top:auto;left:auto;right:-60px;bottom:2%;color:rgba(170,143,203,.16)}
+  button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .page{position:relative;z-index:1;max-width:1160px;margin:0 auto;padding:24px 20px 34px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:18px}
+  .brand{display:flex;align-items:center;gap:13px}
+  .brand-mark{width:48px;height:48px;border-radius:16px;background:linear-gradient(145deg,#f8afc9,#c8b3e8);display:grid;place-items:center;color:white;font-size:26px;box-shadow:0 7px 18px #d9b2ce80;transform:rotate(-5deg)}
+  h1{font-family:Georgia,serif;font-size:clamp(24px,4vw,36px);line-height:1;margin:0;letter-spacing:-.7px}
+  .subtitle{font-size:12px;letter-spacing:2.6px;text-transform:uppercase;color:#a27f9c;margin-top:6px;font-weight:800}
+  .header-actions{display:flex;gap:9px;align-items:center}
+  .pill{border:1px solid #e8cbdc;background:#fff9f6b8;border-radius:999px;padding:9px 13px;font-size:12px;font-weight:800;color:#936e91;box-shadow:0 4px 12px #9a6d8b10}
+  .pill:hover,.pill:focus-visible{background:white;outline:2px solid #e6a8c4}
+  .club-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+  .club-card{min-width:0;display:flex;align-items:center;gap:10px;padding:9px 12px;background:#fffaf6c9;border:1px solid #eed9e4;border-radius:17px;box-shadow:0 6px 20px #855e7810;transition:.2s;cursor:pointer;text-align:left}
+  .club-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px #855e7820}
+  .club-card:focus-visible{outline:2px solid #d88cad;outline-offset:2px}
+  .avatar{width:46px;height:46px;flex:0 0 46px;filter:drop-shadow(0 3px 2px #74506820)}
+  .club-name{font-family:Georgia,serif;font-size:15px;font-weight:bold;display:block}
+  .club-tag{font-size:10px;color:#a5859e;display:block;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:16px;align-items:start}
+  .panel{background:#fffaf7eF;border:1px solid #ecd6e3;border-radius:22px;box-shadow:var(--shadow)}
+  .game-panel{padding:17px 18px 16px}
+  .game-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}
+  .eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:2px;font-weight:900;color:#b486a4}
+  .game-title{font-family:Georgia,serif;font-size:20px;margin-top:3px}
+  .status{font-size:11px;color:#9b7a97;background:#f8eaf1;border:1px solid #f0d8e6;border-radius:999px;padding:7px 10px;font-weight:800;white-space:nowrap}
+  .play-area{display:grid;grid-template-columns:minmax(0,1fr) 155px;gap:14px;align-items:start}
+  .board-wrap{position:relative;width:min(100%,330px);margin:0 auto;border-radius:13px;overflow:hidden;background:#352d48;border:5px solid #fff;box-shadow:0 8px 26px #69536f2b;touch-action:pan-y}
+  #game{display:block;width:100%;height:auto;aspect-ratio:1/2;background:#302a42;image-rendering:pixelated}
+  .board-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;background:#30283fbd;color:white;backdrop-filter:blur(3px)}
+  .board-overlay.hidden{display:none}
+  .overlay-box{max-width:230px}
+  .overlay-spark{font-size:28px;color:#ffd9e7}
+  .overlay-title{font: bold 26px Georgia,serif;margin:8px 0}
+  .overlay-copy{font-size:12px;line-height:1.55;color:#f5ddeb;margin-bottom:15px}
+  .primary{border:0;border-radius:999px;padding:11px 20px;background:linear-gradient(130deg,#f2a9c5,#c6a9e4);color:#fff;font-size:12px;font-weight:900;letter-spacing:.5px;box-shadow:0 6px 14px #bd85ab55}
+  .primary:hover{filter:brightness(1.05);transform:translateY(-1px)}
+  .side-stack{display:flex;flex-direction:column;gap:10px}
+  .mini-card{background:#fff5f5;border:1px solid #f0dce5;border-radius:15px;padding:11px}
+  .mini-label{font-size:9px;text-transform:uppercase;letter-spacing:1.8px;color:#ac86a5;font-weight:900}
+  .preview{display:block;width:100%;height:80px;margin-top:4px}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{background:#fff;border:1px solid #f0e2e8;border-radius:13px;padding:9px}
+  .stat span{font-size:9px;text-transform:uppercase;letter-spacing:1.2px;color:#b18da8;font-weight:900;display:block}
+  .stat strong{font: bold 20px Georgia,serif;display:block;margin-top:3px;color:#6b526d}
+  .side-note{font:italic 12px Georgia,serif;color:#a17e9b;line-height:1.4;padding:2px 4px}
+  .bottom-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:15px;flex-wrap:wrap}
+  .controls-hint{font-size:10px;color:#a2839b;line-height:1.6}
+  .control-actions{display:flex;gap:7px;flex-wrap:wrap}
+  .small-btn{border:1px solid #e9d1df;background:#fff;border-radius:999px;padding:8px 12px;font-size:10px;font-weight:900;color:#937291}
+  .small-btn:hover{background:#fff0f5}
+  .sidebar{display:flex;flex-direction:column;gap:13px}
+  .sidebar .panel{padding:15px}
+  .side-heading{font: bold 18px Georgia,serif;margin:0 0 6px}
+  .side-copy{font-size:11px;color:#997b95;line-height:1.55;margin:0}
+  .quote{font:italic 15px/1.5 Georgia,serif;color:#8e6f8a;margin:12px 0 10px;padding-left:12px;border-left:3px solid #efb5cd}
+  .touch-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px;user-select:none;touch-action:manipulation}
+  .touch-btn{border:1px solid #e8d2e0;background:linear-gradient(180deg,#fff,#fff3f7);border-radius:13px;min-height:43px;font-size:17px;font-weight:900;color:#a47b9f;box-shadow:0 3px 7px #805a7910;touch-action:manipulation}
+  .touch-btn:active{transform:translateY(2px);background:#f9dce8}
+  .touch-btn.wide{font-size:11px;letter-spacing:.5px}
+  .empty{visibility:hidden}
+  .secret-hint{margin-top:11px;font-size:10px;color:#b18da8;text-align:center}
+  .footer{display:flex;justify-content:space-between;gap:12px;align-items:center;color:#ad8da6;font-size:10px;margin:15px 3px 0;flex-wrap:wrap}
+  .footer b{color:#96718f}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:10;background:#49384f;color:#fff4fb;border:1px solid #a87e9e;border-radius:999px;padding:11px 17px;font-size:12px;box-shadow:0 8px 25px #513c5940;transition:.25s;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px;z-index:20;background:#382b46a8;backdrop-filter:blur(7px)}
+  .modal.open{display:flex}
+  .modal-card{width:min(440px,100%);background:#fffaf7;border:1px solid #f0d1e1;border-radius:22px;padding:23px;box-shadow:0 20px 60px #24182f55;text-align:center;position:relative}
+  .modal-close{position:absolute;right:12px;top:10px;border:0;background:transparent;color:#a57f9d;font-size:22px}
+  .modal-art{font-size:34px;margin-bottom:5px}
+  .modal h2{font: bold 25px Georgia,serif;margin:3px 0 9px}
+  .modal p{font:italic 15px/1.65 Georgia,serif;color:#8e7189;white-space:pre-line}
+  .glitch{animation:glitch .12s steps(2) infinite}
+  @keyframes glitch{0%{filter:hue-rotate(0);transform:translate(0)}25%{filter:hue-rotate(40deg);transform:translate(1px,-1px)}50%{filter:hue-rotate(-30deg);transform:translate(-1px,1px)}75%{filter:contrast(1.4);transform:translate(1px,1px)}100%{filter:none;transform:none}}
+  body.glitch-mode{background:linear-gradient(135deg,#251b32,#49293e,#26233f);--ink:#f7dce9}
+  body.glitch-mode .panel,body.glitch-mode .club-card{background:#362a43;border-color:#80536e;color:#ffe5ef}
+  body.glitch-mode .side-copy,body.glitch-mode .controls-hint,body.glitch-mode .club-tag{color:#d6a5bf}
+  @media(max-width:850px){.layout{grid-template-columns:minmax(0,1fr) 245px}.play-area{grid-template-columns:minmax(0,1fr) 130px}}
+  @media(max-width:680px){.page{padding:15px 12px 25px}header{align-items:flex-start}.header-actions{gap:5px}.pill{padding:8px 10px}.club-strip{gap:6px}.club-card{padding:7px 6px;gap:5px;flex-direction:column;text-align:center;border-radius:13px}.avatar{width:40px;height:40px;flex-basis:40px}.club-name{font-size:13px}.club-tag{font-size:9px}.layout{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:1fr 1fr}.sidebar .panel{padding:12px}.game-panel{padding:13px 10px}.play-area{grid-template-columns:minmax(0,1fr) 112px;gap:7px}.board-wrap{width:min(100%,300px)}.mini-card{padding:8px}.preview{height:65px}.stat strong{font-size:17px}.side-note{font-size:10px}.bottom-row{margin-top:10px}}
+  @media(max-width:390px){.play-area{grid-template-columns:minmax(0,1fr) 94px}.game-top{align-items:flex-start}.status{font-size:9px;padding:6px 7px}.sidebar{grid-template-columns:1fr}.club-tag{display:none}.header-actions{flex-direction:column;align-items:flex-end}.brand-mark{width:41px;height:41px}.subtitle{font-size:9px}}
+  @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+  /* Updated character portraits and pinned controls */
+  .avatar{width:62px;height:62px;flex:0 0 62px;object-fit:contain;border-radius:13px;background:linear-gradient(145deg,#fff1f6,#f3e8fa);padding:2px;box-shadow:0 3px 10px #8f66801c;}
+  .club-card{min-height:82px;}
+  .ost-panel{overflow:hidden;}
+  .ost-kicker{font-size:9px;letter-spacing:1.9px;text-transform:uppercase;font-weight:900;color:#b486a4;margin-bottom:5px;}
+  .ost-choices{display:grid;gap:7px;margin:12px 0 10px;}
+  .ost-choice{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid #ecd7e3;background:#fff7fa;border-radius:12px;padding:9px 10px;color:#886c87;min-height:47px;}
+  .ost-choice:hover,.ost-choice:focus-visible{background:#ffedf4;outline:2px solid #e6a8c4;outline-offset:1px;}
+  .ost-choice[aria-pressed="true"]{border-color:#d98eaf;background:#fbe2ec;box-shadow:inset 3px 0 #d98eaf;}
+  .ost-number{font:900 10px Georgia,serif;color:#c18da9;}
+  .ost-track-text{font-size:10px;font-weight:850;line-height:1.35;}
+  .ost-duration{font-size:9px;color:#b18da8;white-space:nowrap;}
+  .ost-player-wrap{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#211a2d;margin:10px 0;}
+  .ost-player-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}
+  .ost-open{display:inline-block;font-size:10px;font-weight:900;color:#a36f91;text-decoration:none;margin-top:3px;}
+  .ost-open:hover{text-decoration:underline;}
+  .ost-footnote{font-size:9px;line-height:1.45;color:#ae91a7;margin:8px 0 0;}
+  .asset-credit a{color:#98738f;text-decoration:underline;text-underline-offset:2px;}
+  .toast{z-index:40;bottom:calc(150px + env(safe-area-inset-bottom));}
+  .modal{z-index:50;}
+  .touch-dock{position:fixed;z-index:30;left:50%;bottom:0;transform:translateX(-50%);width:min(560px,calc(100vw - 16px));padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:rgba(255,250,247,.96);border:1px solid #e9d2df;border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(90,62,86,.18);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);}
+  .dock-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 7px;font-size:9px;letter-spacing:1.5px;font-weight:950;color:#aa83a0;}
+  .dock-hint{font-size:8px;letter-spacing:.1px;font-weight:700;color:#b99bb1;text-transform:none;}
+  .touch-dock .touch-pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0;}
+  .touch-dock .touch-btn{min-width:0;min-height:46px;padding:6px 3px;border-radius:12px;font-size:19px;touch-action:none;user-select:none;-webkit-user-select:none;}
+  .touch-dock .touch-btn.wide{font-size:9px;letter-spacing:.2px;}
+  body{padding-bottom:150px;}
+  @media(min-width:700px){
+    .touch-dock{bottom:12px;border:1px solid #e9d2df;border-radius:20px;padding:9px 11px 11px;}
+    body{padding-bottom:170px;}
+  }
+  @media(max-width:680px){
+    .page{padding-bottom:18px;}
+    .club-card{min-height:94px;}
+    .avatar{width:52px;height:52px;flex-basis:52px;}
+    .touch-dock{width:100%;border-radius:18px 18px 0 0;}
+    .touch-dock .touch-btn{min-height:48px;}
+    .footer{padding-bottom:4px;}
+  }
+  @media(max-width:380px){
+    .dock-hint{display:none;}
+    .touch-dock{padding-left:7px;padding-right:7px;}
+    .touch-dock .touch-pad{gap:5px;}
+    .touch-dock .touch-btn{min-height:44px;font-size:17px;}
+    .touch-dock .touch-btn.wide{font-size:8px;}
+  }
+  @media(prefers-reduced-motion:reduce){.club-card,.touch-btn,.ost-choice{transition:none!important;}}
+
+
+  /* Lively clubroom: local fallback illustrations always render, even offline. */
+  .club-strip{position:relative;isolation:isolate;}
+  .club-card{overflow:hidden;position:relative;min-height:94px;}
+  .club-card:before{content:"";position:absolute;inset:auto -12px -30px auto;width:74px;height:74px;border-radius:50%;background:var(--card-glow,#f7d8e6);opacity:.45;transition:transform .35s ease;}
+  .club-card:hover:before{transform:scale(1.7);}
+  .club-card[data-member="sayori"]{--card-glow:#f4c4bf}
+  .club-card[data-member="natsuki"]{--card-glow:#f5c2df}
+  .club-card[data-member="yuri"]{--card-glow:#d7c8f2}
+  .club-card[data-member="monika"]{--card-glow:#f2d4b8}
+  .avatar.art-frame{position:relative;display:block;overflow:visible;border-radius:0;background:transparent;padding:0;box-shadow:none;filter:none;}
+  .art-frame svg{width:100%;height:100%;display:block;overflow:visible;animation:portraitFloat 5.2s ease-in-out infinite;transform-origin:50% 90%;}
+  .club-card:nth-child(2) .art-frame svg{animation-delay:-1.1s}
+  .club-card:nth-child(3) .art-frame svg{animation-delay:-2.2s}
+  .club-card:nth-child(4) .art-frame svg{animation-delay:-3.3s}
+  .art-frame .official-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .25s ease;filter:drop-shadow(0 3px 4px #62455b55);}
+  .art-frame.has-official .official-art{opacity:1;}
+  .avatar.art-frame.has-official svg{opacity:.08;}
+  .edge-gallery{position:fixed;z-index:0;top:50%;width:154px;display:flex;flex-direction:column;gap:22px;pointer-events:none;transform:translateY(-46%);opacity:.96;}
+  .edge-gallery.left{left:max(8px,calc((100vw - 1500px)/2));}
+  .edge-gallery.right{right:max(8px,calc((100vw - 1500px)/2));}
+  .side-portrait{position:relative;width:150px;height:220px;margin:0;filter:drop-shadow(0 12px 18px #7f58742b);animation:portraitFloat 6s ease-in-out infinite;}
+  .side-portrait:nth-child(2){animation-delay:-2.7s;}
+  .side-portrait .art-frame{width:100%;height:100%;display:block;position:relative;}
+  .side-portrait svg{width:100%;height:100%;}
+  .side-portrait .official-art{position:absolute;right:-7px;top:38px;width:66px;height:66px;object-fit:contain;opacity:0;border:2px solid #fff9;border-radius:50%;background:#fff7;box-shadow:0 6px 15px #52384e30;}
+  .side-portrait .art-frame.has-official .official-art{opacity:.95;}
+  .side-portrait figcaption{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:4px 11px;border:1px solid #f0d9e5;background:#fff9;border-radius:999px;color:#98718d;font:700 10px Georgia,serif;letter-spacing:.5px;box-shadow:0 4px 12px #77566a18;}
+  .petal-field{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+  .petal-field span{position:absolute;top:-9vh;left:var(--x);font-size:var(--size);color:var(--petal);opacity:.44;animation:petalFall var(--duration) linear infinite;animation-delay:var(--delay);filter:drop-shadow(0 2px 3px #fff8);}
+  @keyframes petalFall{0%{transform:translate3d(0,-8vh,0) rotate(0deg);opacity:0}12%{opacity:.42}85%{opacity:.35}100%{transform:translate3d(var(--drift),115vh,0) rotate(420deg);opacity:0}}
+  @keyframes portraitFloat{0%,100%{transform:translateY(0) rotate(-.6deg)}50%{transform:translateY(-8px) rotate(.6deg)}}
+  .eye-blink{transform-box:fill-box;transform-origin:center;animation:eyeBlink 6.4s ease-in-out infinite;}
+  @keyframes eyeBlink{0%,44%,48%,100%{transform:scaleY(1)}46%{transform:scaleY(.08)}}
+  .touch-dock{z-index:45;}
+  .dock-heading{gap:7px;}
+  .dock-ost-toggle{border:1px solid #e8d2e0;background:#fff7fa;color:#a27b9b;border-radius:999px;padding:4px 9px;font-size:9px;font-weight:950;letter-spacing:.4px;box-shadow:0 2px 8px #805a7910;min-height:24px;}
+  .dock-ost-toggle[aria-pressed="false"]{color:#b69eae;background:#f8f2f5;}
+  .dock-ost-toggle:focus-visible{outline:2px solid #d88cad;outline-offset:2px;}
+  .hidden-ost-frame{position:fixed!important;left:-10000px!important;top:-10000px!important;width:200px!important;height:200px!important;opacity:0!important;pointer-events:none!important;border:0!important;}
+  .offline-note{font-size:9px;color:#a88ba1;line-height:1.45;margin:8px 0 0;}
+  @media(max-width:1490px){.edge-gallery{opacity:.62;transform:translateY(-46%) scale(.78)}.edge-gallery.left{left:-36px}.edge-gallery.right{right:-36px}}
+  @media(max-width:1180px){.edge-gallery{display:none}}
+  @media(max-width:680px){.club-card{min-height:92px}.avatar.art-frame{width:52px;height:52px;flex-basis:52px}.club-strip{margin-top:5px}.dock-heading{font-size:8px}.dock-ost-toggle{padding:3px 7px;font-size:8px}}
+  @media(prefers-reduced-motion:reduce){.art-frame svg,.side-portrait,.petal-field span{animation:none!important}}
+
+
+  /* Optional dark theme. The palette keeps the club's pink/lilac accents without glare. */
+  html.dark-mode, body.dark-mode{color-scheme:dark;background:#15121d;color:#eee4f0;}
+  body.dark-mode{background:radial-gradient(circle at 12% 9%,#302235 0 7%,transparent 29%),radial-gradient(circle at 88% 20%,#28233d 0 5%,transparent 26%),linear-gradient(145deg,#17131e,#211a2b 55%,#191722);}
+  body.dark-mode:before{color:rgba(207,119,163,.10)}
+  body.dark-mode:after{color:rgba(164,139,211,.10)}
+  body.dark-mode h1,body.dark-mode .game-title,body.dark-mode .side-heading{color:#f4e8f4}
+  body.dark-mode .subtitle,body.dark-mode .eyebrow,body.dark-mode .club-tag,
+  body.dark-mode .side-copy,body.dark-mode .controls-hint,body.dark-mode .footer,
+  body.dark-mode .mini-label,body.dark-mode .stat span,body.dark-mode .dock-heading,
+  body.dark-mode .side-note,body.dark-mode .secret-hint{color:#bda8c5}
+  body.dark-mode .panel{background:#241e30;border-color:#49384f;color:#eee4f0;box-shadow:0 16px 42px rgba(0,0,0,.28)}
+  body.dark-mode .club-card{background:#282132;border-color:#4b3b53;color:#f0e5f1;box-shadow:0 6px 20px #0003}
+  body.dark-mode .club-card:hover{box-shadow:0 10px 24px #0005}
+  body.dark-mode .pill,body.dark-mode .small-btn{background:#302638;border-color:#59445f;color:#e5c7df;box-shadow:0 4px 12px #0002}
+  body.dark-mode .pill:hover,body.dark-mode .small-btn:hover{background:#3a2d43}
+  body.dark-mode .status{background:#362a40;border-color:#59445f;color:#e9cbe1}
+  body.dark-mode .mini-card{background:#2b2435;border-color:#4d3d56}
+  body.dark-mode .stat{background:#30283b;border-color:#51405b}
+  body.dark-mode .stat strong{color:#f0dff0}
+  body.dark-mode .quote{color:#d7b8d2;border-left-color:#b77eaa}
+  body.dark-mode .touch-dock{background:rgba(31,25,40,.97);border-color:#57435e;box-shadow:0 -8px 30px rgba(0,0,0,.42)}
+  body.dark-mode .touch-btn{background:linear-gradient(180deg,#392d46,#2d2438);border-color:#5a4662;color:#f0d7e9;box-shadow:0 3px 7px #0003}
+  body.dark-mode .touch-btn:active{background:#513b55}
+  body.dark-mode .dock-ost-toggle{background:#34283d;border-color:#654d69;color:#e8c5dc}
+  body.dark-mode .dock-ost-toggle[aria-pressed="false"]{background:#292330;color:#a894a7}
+  body.dark-mode .modal-card{background:#261f31;border-color:#5a425d;color:#f3e8f2}
+  body.dark-mode .modal p{color:#d3bdd1}
+  body.dark-mode .modal-close{color:#d4a9cc}
+  body.dark-mode .toast{background:#231b2b;border-color:#8f6387;color:#fff0fa}
+  body.dark-mode .side-portrait figcaption{background:#2b2334eF;border-color:#66506b;color:#e6c6df}
+  body.dark-mode .dock-hint{color:#ae98b6}
+  body.dark-mode .asset-credit a{color:#d9b4d2}
+  body.dark-mode .brand-mark{box-shadow:0 7px 18px #0005}
+  html,body{transition:background-color .22s ease,color .22s ease}
+  @media(max-width:680px){body.dark-mode .header-actions{gap:5px}}
+
+</style>
+</head>
+<body>
+
+<svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden;pointer-events:none">
+ <defs>
+  <linearGradient id="jacket" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4d7d4"/><stop offset="1" stop-color="#b6a8ad"/></linearGradient>
+  <linearGradient id="skirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#60739b"/><stop offset="1" stop-color="#344b78"/></linearGradient>
+  <symbol id="portrait-sayori" viewBox="0 0 220 310">
+   <ellipse cx="110" cy="292" rx="77" ry="10" fill="#9d7797" opacity=".17"/>
+   <path d="M52 150 Q18 193 28 273 Q33 300 57 306 L164 306 Q194 285 187 228 Q183 180 157 147Z" fill="#a96e69"/>
+   <path d="M28 310 Q31 244 55 221 L88 203 132 203 167 222 Q191 257 193 310Z" fill="url(#jacket)" stroke="#9d858c" stroke-width="2"/>
+   <path d="M91 202 L109 236 129 202 142 310 78 310Z" fill="#fffaf6"/>
+   <path d="M108 229 L96 244 110 276 126 244Z" fill="#a83b53"/><path d="M109 276 L103 290 112 301 119 289Z" fill="#8f3049"/>
+   <path d="M77 259 L109 271 143 257 160 310 60 310Z" fill="url(#skirt)"/>
+   <path d="M55 132 Q38 83 63 47 Q90 12 135 30 Q174 46 167 115 L176 180 Q161 220 145 222 L72 218 Q42 187 55 132Z" fill="#b96959"/>
+   <ellipse cx="110" cy="111" rx="49" ry="63" fill="#f4c6b3"/>
+   <path d="M59 96 Q52 38 102 25 Q154 20 164 72 Q134 51 115 56 Q88 67 59 96Z" fill="#a8544e"/>
+   <path d="M65 70 Q42 113 55 170 Q42 178 34 154 Q28 100 48 69Z" fill="#b96959"/><path d="M158 63 Q183 106 164 177 Q181 187 187 155 Q191 95 170 62Z" fill="#b96959"/>
+   <path d="M76 104 Q89 95 99 104" fill="none" stroke="#8e4a4b" stroke-width="3" stroke-linecap="round"/><path d="M121 104 Q133 95 145 104" fill="none" stroke="#8e4a4b" stroke-width="3" stroke-linecap="round"/>
+   <g class="eye-blink"><ellipse cx="89" cy="120" rx="7" ry="9" fill="#4c7894"/><ellipse cx="132" cy="120" rx="7" ry="9" fill="#4c7894"/><circle cx="91" cy="117" r="2.3" fill="white"/><circle cx="134" cy="117" r="2.3" fill="white"/></g>
+   <path d="M105 145 Q111 151 117 144" fill="none" stroke="#b86e75" stroke-width="2.2" stroke-linecap="round"/><path d="M72 140 Q83 146 92 141 M131 141 Q141 146 150 139" fill="none" stroke="#e99e9b" stroke-width="5" opacity=".45" stroke-linecap="round"/>
+   <path d="M139 38 Q165 15 184 31 Q177 50 151 54 Q172 63 169 79 Q145 75 136 59Z" fill="#d64b5f"/><path d="M142 49 Q111 26 119 9 Q147 10 151 43Z" fill="#eb7080"/><circle cx="146" cy="43" r="5" fill="#fff0ee"/>
+   <path d="M77 202 Q63 229 66 263" fill="none" stroke="#f3d9d4" stroke-width="3" opacity=".65"/>
+  </symbol>
+  <symbol id="portrait-natsuki" viewBox="0 0 220 310">
+   <ellipse cx="110" cy="292" rx="76" ry="10" fill="#9d7797" opacity=".17"/>
+   <path d="M58 136 Q30 173 35 244 L48 310 175 310 187 238 Q185 171 157 135Z" fill="#e58ab7"/>
+   <path d="M28 310 Q36 243 59 220 L88 203 132 203 164 221 Q186 253 192 310Z" fill="url(#jacket)" stroke="#9d858c" stroke-width="2"/>
+   <path d="M91 202 L110 238 129 202 143 310 77 310Z" fill="#fffaf6"/><path d="M109 229 L96 244 110 276 126 244Z" fill="#a83b53"/><path d="M77 259 L110 271 143 257 160 310 60 310Z" fill="url(#skirt)"/>
+   <path d="M60 116 Q48 48 91 35 Q139 18 164 67 L167 163 Q147 195 112 192 Q68 191 52 159Z" fill="#ee90bf"/>
+   <circle cx="63" cy="52" r="26" fill="#f2a4ce"/><circle cx="157" cy="52" r="26" fill="#f2a4ce"/><circle cx="61" cy="48" r="11" fill="#d975aa"/><circle cx="158" cy="48" r="11" fill="#d975aa"/>
+   <ellipse cx="110" cy="111" rx="48" ry="62" fill="#f5cbbd"/>
+   <path d="M63 92 Q69 35 112 36 Q154 31 161 82 Q133 58 110 64 Q83 68 63 92Z" fill="#e878ad"/><path d="M63 76 Q40 126 59 170 Q73 185 80 174 L83 94Z" fill="#ee90bf"/><path d="M158 78 Q178 121 163 174 L149 184 144 95Z" fill="#ee90bf"/>
+   <path d="M77 104 Q89 97 99 104 M121 104 Q132 97 144 104" fill="none" stroke="#a45b83" stroke-width="3" stroke-linecap="round"/>
+   <g class="eye-blink"><ellipse cx="89" cy="120" rx="7" ry="9" fill="#8b6a9c"/><ellipse cx="132" cy="120" rx="7" ry="9" fill="#8b6a9c"/><circle cx="91" cy="117" r="2.3" fill="white"/><circle cx="134" cy="117" r="2.3" fill="white"/></g>
+   <path d="M105 145 Q111 148 117 143" fill="none" stroke="#b86e75" stroke-width="2" stroke-linecap="round"/><path d="M72 140 Q83 145 92 141 M131 141 Q141 145 150 139" fill="none" stroke="#e99e9b" stroke-width="4.5" opacity=".45" stroke-linecap="round"/>
+   <path d="M89 203 L110 232 131 203" fill="none" stroke="#fff" stroke-width="5"/><path d="M110 231 L97 246 110 269 124 246Z" fill="#b44963"/>
+  </symbol>
+  <symbol id="portrait-yuri" viewBox="0 0 220 310">
+   <ellipse cx="110" cy="294" rx="77" ry="9" fill="#9d7797" opacity=".17"/>
+   <path d="M48 101 Q22 141 37 258 Q43 300 66 310 L158 310 Q187 291 187 226 Q192 130 164 85Z" fill="#57406f"/>
+   <path d="M28 310 Q34 244 59 220 L88 203 132 203 164 221 Q186 253 192 310Z" fill="url(#jacket)" stroke="#9d858c" stroke-width="2"/>
+   <path d="M91 202 L110 238 129 202 143 310 77 310Z" fill="#fffaf6"/><path d="M109 229 L96 244 110 276 126 244Z" fill="#934e62"/><path d="M77 259 L110 271 143 257 160 310 60 310Z" fill="url(#skirt)"/>
+   <path d="M54 109 Q42 36 102 22 Q158 11 171 80 L180 275 Q167 299 154 281 L144 153 Q125 203 77 222 Q42 191 54 109Z" fill="#503c73"/>
+   <ellipse cx="110" cy="110" rx="48" ry="62" fill="#f2c8bc"/>
+   <path d="M60 101 Q53 35 109 26 Q162 21 164 89 Q142 61 119 63 Q93 60 60 101Z" fill="#684b8e"/><path d="M67 71 Q49 113 65 180 Q80 208 87 197 L83 92Z" fill="#5a427e"/><path d="M152 70 Q178 132 159 226 Q145 246 142 210 L143 92Z" fill="#5a427e"/>
+   <path d="M77 105 Q89 97 99 104 M121 104 Q132 97 144 104" fill="none" stroke="#795c8e" stroke-width="3" stroke-linecap="round"/>
+   <g class="eye-blink"><ellipse cx="89" cy="120" rx="7" ry="9" fill="#78609f"/><ellipse cx="132" cy="120" rx="7" ry="9" fill="#78609f"/><circle cx="91" cy="117" r="2.3" fill="white"/><circle cx="134" cy="117" r="2.3" fill="white"/></g>
+   <path d="M105 145 Q111 151 117 144" fill="none" stroke="#b86e75" stroke-width="2" stroke-linecap="round"/><path d="M72 140 Q83 146 92 141 M131 141 Q141 146 150 139" fill="none" stroke="#e99e9b" stroke-width="4.5" opacity=".4" stroke-linecap="round"/>
+   <path d="M91 203 L110 236 129 203" fill="none" stroke="#fff" stroke-width="5"/><path d="M110 231 L96 244 110 274 126 244Z" fill="#9a455d"/>
+  </symbol>
+  <symbol id="portrait-monika" viewBox="0 0 220 310">
+   <ellipse cx="110" cy="294" rx="77" ry="9" fill="#9d7797" opacity=".17"/>
+   <path d="M56 126 Q26 159 42 261 L61 310 165 310 Q190 275 181 195 Q177 130 155 108Z" fill="#8b4e3d"/>
+   <path d="M28 310 Q34 244 59 220 L88 203 132 203 164 221 Q186 253 192 310Z" fill="url(#jacket)" stroke="#9d858c" stroke-width="2"/>
+   <path d="M91 202 L110 238 129 202 143 310 77 310Z" fill="#fffaf6"/><path d="M109 229 L96 244 110 276 126 244Z" fill="#a83b53"/><path d="M77 259 L110 271 143 257 160 310 60 310Z" fill="url(#skirt)"/>
+   <path d="M152 36 Q196 10 200 65 Q198 120 165 143 L152 104Z" fill="#98604a"/>
+   <ellipse cx="110" cy="111" rx="49" ry="63" fill="#f4c9b8"/>
+   <path d="M61 101 Q52 38 108 25 Q163 16 165 81 Q138 51 115 60 Q89 65 61 101Z" fill="#9c5e46"/><path d="M62 71 Q43 126 61 177 L77 192 83 91Z" fill="#a86a4c"/><path d="M158 66 Q178 113 158 177 Q142 201 143 163 L145 90Z" fill="#a86a4c"/>
+   <path d="M148 30 Q175 13 188 28 L179 48 Q161 48 149 42Z" fill="#f4f0e9"/><path d="M170 29 Q196 12 202 28 Q194 48 177 49Z" fill="#e8e4df"/>
+   <path d="M77 104 Q89 96 99 104 M121 104 Q132 96 144 104" fill="none" stroke="#765342" stroke-width="3" stroke-linecap="round"/>
+   <g class="eye-blink"><ellipse cx="89" cy="120" rx="7" ry="9" fill="#4d8d62"/><ellipse cx="132" cy="120" rx="7" ry="9" fill="#4d8d62"/><circle cx="91" cy="117" r="2.3" fill="white"/><circle cx="134" cy="117" r="2.3" fill="white"/></g>
+   <path d="M105 145 Q111 149 117 143" fill="none" stroke="#b86e75" stroke-width="2" stroke-linecap="round"/><path d="M72 140 Q83 145 92 141 M131 141 Q141 145 150 139" fill="none" stroke="#e99e9b" stroke-width="4.5" opacity=".45" stroke-linecap="round"/>
+   <path d="M91 203 L110 236 129 203" fill="none" stroke="#fff" stroke-width="5"/><path d="M110 231 L96 244 110 274 126 244Z" fill="#a13e54"/>
+  </symbol>
+ </defs>
+</svg>
+
+<div class="petal-field" aria-hidden="true">
+  <span style="--x:7%;--size:18px;--duration:19s;--delay:-8s;--drift:44px;--petal:#e8a9c4">✿</span>
+  <span style="--x:18%;--size:12px;--duration:23s;--delay:-15s;--drift:-38px;--petal:#c8b3e8">✧</span>
+  <span style="--x:31%;--size:16px;--duration:21s;--delay:-4s;--drift:57px;--petal:#edbfd0">✿</span>
+  <span style="--x:63%;--size:14px;--duration:24s;--delay:-12s;--drift:-34px;--petal:#d7c1ed">✧</span>
+  <span style="--x:79%;--size:17px;--duration:20s;--delay:-6s;--drift:42px;--petal:#e8a9c4">✿</span>
+  <span style="--x:92%;--size:12px;--duration:22s;--delay:-18s;--drift:-52px;--petal:#c8b3e8">✧</span>
+</div>
+<aside class="edge-gallery left" aria-hidden="true">
+ <figure class="side-portrait"><span class="art-frame"><svg viewBox="0 0 220 310"><use href="#portrait-sayori"/></svg><img class="official-art" src="https://www.spriters-resource.com/media/asset_icons/94/96900.png?updated=1755476268" alt=""></span><figcaption>Sayori ♡</figcaption></figure>
+ <figure class="side-portrait"><span class="art-frame"><svg viewBox="0 0 220 310"><use href="#portrait-natsuki"/></svg><img class="official-art" src="https://www.spriters-resource.com/media/asset_icons/94/96892.png?updated=1755476268" alt=""></span><figcaption>Natsuki ✿</figcaption></figure>
+</aside>
+<aside class="edge-gallery right" aria-hidden="true">
+ <figure class="side-portrait"><span class="art-frame"><svg viewBox="0 0 220 310"><use href="#portrait-yuri"/></svg><img class="official-art" src="https://www.spriters-resource.com/media/asset_icons/94/96893.png?updated=1755476268" alt=""></span><figcaption>Yuri ✧</figcaption></figure>
+ <figure class="side-portrait"><span class="art-frame"><svg viewBox="0 0 220 310"><use href="#portrait-monika"/></svg><img class="official-art" src="https://www.spriters-resource.com/media/asset_icons/94/96899.png?updated=1755476268" alt=""></span><figcaption>Monika ♡</figcaption></figure>
+</aside>
+<div class="page">
+  <header>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">✿</div>
+      <div><h1>Literature Club</h1><div class="subtitle">Block by Block · a little game of yours</div></div>
+    </div>
+    <div class="header-actions">
+      <button class="pill" id="themeBtn" type="button" aria-pressed="false" aria-label="Enable dark mode">☾ Dark mode</button>
+      <button class="pill" id="musicBtn" aria-pressed="false">♫ Club music: off</button>
+      <button class="pill" id="poemBtn">✎ Secret poem</button>
+    </div>
+  </header>
+
+  <section class="club-strip" aria-label="Club members">
+    <button class="club-card" data-member="sayori" aria-label="Talk to Sayori">
+      <span class="avatar art-frame"><svg viewBox="0 0 220 310" role="img" aria-label="Sayori illustration"><use href="#portrait-sayori"/></svg><img class="official-art" src="https://www.spriters-resource.com/media/asset_icons/94/96900.png?updated=1755476268" alt="Sayori official sprite preview" loading="lazy" decoding="async"></span>
+      <span><span class="club-name">Sayori</span><span class="club-tag">sunshine &amp; snacks</span></span>
+    </button>
+    <button class="club-card" data-member="natsuki" aria-label="Talk to Natsuki">
+      <span class="avatar art-frame"><svg viewBox="0 0 220 310" role="img" aria-label="Natsuki illustration"><use href="#portrait-natsuki"/></svg><img class="official-art" src="https://www.spriters-resource.com/media/asset_icons/94/96892.png?updated=1755476268" alt="Natsuki official sprite preview" loading="lazy" decoding="async"></span>
+      <span><span class="club-name">Natsuki</span><span class="club-tag">cupcakes &amp; manga</span></span>
+    </button>
+    <button class="club-card" data-member="yuri" aria-label="Talk to Yuri">
+      <span class="avatar art-frame"><svg viewBox="0 0 220 310" role="img" aria-label="Yuri illustration"><use href="#portrait-yuri"/></svg><img class="official-art" src="https://www.spriters-resource.com/media/asset_icons/94/96893.png?updated=1755476268" alt="Yuri official sprite preview" loading="lazy" decoding="async"></span>
+      <span><span class="club-name">Yuri</span><span class="club-tag">quiet pages &amp; tea</span></span>
+    </button>
+    <button class="club-card" data-member="monika" aria-label="Talk to Monika">
+      <span class="avatar art-frame"><svg viewBox="0 0 220 310" role="img" aria-label="Monika illustration"><use href="#portrait-monika"/></svg><img class="official-art" src="https://www.spriters-resource.com/media/asset_icons/94/96899.png?updated=1755476268" alt="Monika official sprite preview" loading="lazy" decoding="async"></span>
+      <span><span class="club-name">Monika</span><span class="club-tag">the club president</span></span>
+    </button>
+  </section>
+
+  <main class="layout">
+    <section class="panel game-panel">
+      <div class="game-top">
+        <div><div class="eyebrow">After-school activity</div><div class="game-title">A Perfect Stack</div></div>
+        <div class="status" id="status">♡ Ready when you are</div>
+      </div>
+      <div class="play-area">
+        <div class="board-wrap" id="boardWrap">
+          <canvas id="game" width="300" height="600" aria-label="Tetris playfield"></canvas>
+          <div class="board-overlay" id="startOverlay">
+            <div class="overlay-box"><div class="overlay-spark">✦ ✿ ✦</div><div class="overlay-title">Welcome, player!</div><div class="overlay-copy">The club saved you a seat.<br>Let's stack a little happiness.</div><button class="primary" id="startBtn">Join the club</button></div>
+          </div>
+        </div>
+        <div class="side-stack">
+          <div class="mini-card"><div class="mini-label">Next up</div><canvas class="preview" id="nextCanvas" width="130" height="80"></canvas></div>
+          <div class="mini-card"><div class="mini-label">On hold · C</div><canvas class="preview" id="holdCanvas" width="130" height="65"></canvas></div>
+          <div class="stats">
+            <div class="stat"><span>Score</span><strong id="score">0</strong></div>
+            <div class="stat"><span>Best</span><strong id="best">0</strong></div>
+            <div class="stat"><span>Lines</span><strong id="lines">0</strong></div>
+            <div class="stat"><span>Level</span><strong id="level">1</strong></div>
+          </div>
+          <div class="side-note" id="sideNote">“A little progress is still progress.”</div>
+        </div>
+      </div>
+      <div class="bottom-row">
+        <div class="controls-hint">Keyboard: ← → move · ↑ / X rotate · ↓ soft drop<br>Space hard drop · C hold · P pause · R restart</div>
+        <div class="control-actions"><button class="small-btn" id="pauseBtn">Ⅱ Pause</button><button class="small-btn" id="restartBtn">↻ Restart</button></div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <section class="panel">
+        <h2 class="side-heading">A note from the club</h2>
+        <p class="side-copy">Every line you clear makes the clubroom a little brighter. Take your time. There's no wrong way to enjoy a quiet afternoon.</p>
+        <div class="quote" id="quote">“The words we choose can make a world.”</div>
+        <p class="side-copy" id="quoteBy">— The Literature Club</p>
+      </section>
+    </aside>
+  </main>
+  <div class="footer">
+    <span>✿ A fan-made block game · Not affiliated with Team Salvato</span>
+    <span class="asset-credit">Local illustrated fallback portraits always work offline · official sprite previews from <a href="https://www.spriters-resource.com/pc_computer/dokidokiliteratureclub/" target="_blank" rel="noopener noreferrer">The Spriters Resource</a> load when an internet connection is available</span>
+  </div>
+</div>
+<nav class="touch-dock" id="touchDock" aria-label="Pinned touch controls">
+  <div class="dock-heading"><span>✿ TOUCH CONTROLS</span><span class="dock-hint">Hold ← / → / ↓ to repeat</span><button class="dock-ost-toggle" id="ostToggle" type="button" aria-pressed="true" title="Turn the hidden LowTierGod soundtrack off">♫ OST</button></div>
+  <div class="touch-pad">
+    <button class="touch-btn" type="button" data-action="left" aria-label="Move left">←</button>
+    <button class="touch-btn" type="button" data-action="rotate" aria-label="Rotate piece">↻</button>
+    <button class="touch-btn" type="button" data-action="right" aria-label="Move right">→</button>
+    <button class="touch-btn wide" type="button" data-action="hold" aria-label="Hold piece">HOLD</button>
+    <button class="touch-btn wide" type="button" data-action="pause" aria-label="Pause or resume">Ⅱ PAUSE</button>
+    <button class="touch-btn" type="button" data-action="down" aria-label="Soft drop">↓</button>
+    <button class="touch-btn wide" type="button" data-action="drop" aria-label="Hard drop">HARD DROP</button>
+    <button class="touch-btn wide" type="button" data-action="restart" aria-label="Restart game">↻ RESET</button>
+  </div>
+</nav>
+<iframe id="hiddenOstPlayer" class="hidden-ost-frame" title="Hidden LowTierGod soundtrack" tabindex="-1" aria-hidden="true" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-card"><button class="modal-close" id="modalClose" aria-label="Close">×</button><div class="modal-art" id="modalArt">✿</div><h2 id="modalTitle">A little note</h2><p id="modalText"></p><button class="primary" id="modalOk">Back to the club</button></div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const COLS=10, ROWS=20, SIZE=30;
+  const COLORS={I:'#84d7d3',O:'#f4d17c',T:'#b99ade',S:'#9fd6ad',Z:'#ef9cae',J:'#91b8e7',L:'#f3b18d'};
+  const SHAPES={
+    I:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+    O:[[1,1],[1,1]],
+    T:[[0,1,0],[1,1,1],[0,0,0]],
+    S:[[0,1,1],[1,1,0],[0,0,0]],
+    Z:[[1,1,0],[0,1,1],[0,0,0]],
+    J:[[1,0,0],[1,1,1],[0,0,0]],
+    L:[[0,0,1],[1,1,1],[0,0,0]]
+  };
+  const $=id=>document.getElementById(id);
+  // Theme preference persists between visits; the toggle remains available in the header.
+  const themeBtn=$('themeBtn');
+  const themeMeta=document.querySelector('meta[name=theme-color]');
+  let darkMode=false;
+  try{darkMode=localStorage.getItem('ddlc-dark-mode')==='1'}catch(_){darkMode=false}
+  function applyTheme(){
+    document.documentElement.classList.toggle('dark-mode',darkMode);
+    document.body.classList.toggle('dark-mode',darkMode);
+    themeBtn.textContent=darkMode?'☀ Light mode':'☾ Dark mode';
+    themeBtn.setAttribute('aria-pressed',String(darkMode));
+    themeBtn.setAttribute('aria-label',darkMode?'Switch to light mode':'Enable dark mode');
+    if(themeMeta)themeMeta.setAttribute('content',darkMode?'#211a2b':'#f6dbe8');
+  }
+  themeBtn.addEventListener('click',()=>{
+    darkMode=!darkMode;
+    try{localStorage.setItem('ddlc-dark-mode',darkMode?'1':'0')}catch(_){}
+    applyTheme();
+  });
+  applyTheme();
+  const canvas=$('game'),ctx=canvas.getContext('2d');
+  const nextCanvas=$('nextCanvas'),nextCtx=nextCanvas.getContext('2d');
+  const holdCanvas=$('holdCanvas'),holdCtx=holdCanvas.getContext('2d');
+  let board,bag=[],piece,nextPiece,held=null,canHold=true;
+  let score=0,lines=0,level=1,best=0,dropCounter=0,lastTime=0,dropInterval=850;
+  let running=false,started=false,paused=false,gameOver=false,raf=0,softDropping=false;
+  let toastTimer=0,monikaClicks=0,sayoriClicks=0,yuriClicks=0,natsukiClicks=0,secretBuffer='',konami=[],glitchMode=false;
+  const toastMessages=['A lovely line!','The club is cheering for you!','One more page, one more piece.','Sayori says: you can do it!','Monika is keeping score…'];
+  const bestKey='literatureClubTetrisBest';
+  try{best=Number(localStorage.getItem(bestKey)||0)||0}catch(_){best=0}
+  $('best').textContent=best;
+
+  function matrixCopy(m){return m.map(r=>r.slice())}
+  function newBoard(){return Array.from({length:ROWS},()=>Array(COLS).fill(null))}
+  function refillBag(){bag=Object.keys(SHAPES);for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}}
+  function pullType(){if(!bag.length)refillBag();return bag.pop()}
+  function makePiece(type){const m=matrixCopy(SHAPES[type]);return {type,m,x:Math.floor((COLS-m[0].length)/2),y:0}}
+  function collision(p,dx=0,dy=0,m=p.m){for(let y=0;y<m.length;y++)for(let x=0;x<m[y].length;x++)if(m[y][x]){const nx=p.x+x+dx,ny=p.y+y+dy;if(nx<0||nx>=COLS||ny>=ROWS)return true;if(ny>=0&&board[ny][nx])return true}return false}
+  function spawn(){piece=nextPiece||makePiece(pullType());nextPiece=makePiece(pullType());canHold=true;if(collision(piece)){endGame()}drawPreviews()}
+  function rotateMatrix(m,dir=1){const n=m.length;const out=Array.from({length:n},()=>Array(n).fill(0));for(let y=0;y<n;y++)for(let x=0;x<n;x++)out[y][x]=dir>0?m[n-1-x][y]:m[x][n-1-y];return out}
+  function rotate(){if(!running||paused||!piece)return;const rotated=rotateMatrix(piece.m,1);const kicks=[0,-1,1,-2,2];for(const k of kicks){if(!collision(piece,k,0,rotated)){piece.x+=k;piece.m=rotated;sfx(520,.035);draw();return}}}
+  function move(dx){if(!running||paused||!piece)return;if(!collision(piece,dx,0)){piece.x+=dx;draw()}}
+  function stepDown(manual=false){if(!running||paused||!piece)return;if(!collision(piece,0,1)){piece.y++;if(manual)score+=1}else lockPiece();updateStats();draw()}
+  function hardDrop(){if(!running||paused||!piece)return;let dist=0;while(!collision(piece,0,1)){piece.y++;dist++}score+=dist*2;sfx(150,.08);lockPiece();updateStats();draw()}
+  function holdPiece(){if(!running||paused||!piece||!canHold)return;const old=piece.type;if(held){piece=makePiece(held);if(collision(piece))endGame()}else{piece=null;spawn()}held=old;canHold=false;drawPreviews();draw();sfx(380,.06)}
+  function lockPiece(){if(!piece)return;for(let y=0;y<piece.m.length;y++)for(let x=0;x<piece.m[y].length;x++)if(piece.m[y][x]){const by=piece.y+y,bx=piece.x+x;if(by>=0&&by<ROWS)board[by][bx]=piece.type}
+    let cleared=0;for(let y=ROWS-1;y>=0;y--){if(board[y].every(Boolean)){board.splice(y,1);board.unshift(Array(COLS).fill(null));cleared++;y++}}
+    if(cleared){const points=[0,100,300,500,800][cleared]||800;score+=points*level;lines+=cleared;const newLevel=Math.floor(lines/10)+1;if(newLevel>level){level=newLevel;dropInterval=Math.max(100,850-(level-1)*65);toast('Level '+level+'! The club is proud of you ✿')}else toast(toastMessages[Math.floor(Math.random()*toastMessages.length)]);sfx(660,.1);if(lines>=4&&lines%4<cleared)showQuote();if(lines>=20&&!document.body.dataset.unlocked){document.body.dataset.unlocked='yes';toast('Achievement unlocked: Literature Legend ✧')}}
+    piece=null;spawn();updateStats();
+  }
+  function updateStats(){$('score').textContent=score.toLocaleString();$('lines').textContent=lines;$('level').textContent=level;if(score>best){best=score;$('best').textContent=best;try{localStorage.setItem(bestKey,String(best))}catch(_){}}}
+  function drawCell(c,x,y,size=SIZE,alpha=1){c.save();c.globalAlpha=alpha;c.fillStyle=COLORS[x.type]||'#fff';c.fillRect(y*size+1,x.x*size+1,size-2,size-2);c.fillStyle='rgba(255,255,255,.28)';c.fillRect(y*size+2,x.x*size+2,size-4,4);c.strokeStyle='rgba(35,25,48,.23)';c.lineWidth=1;c.strokeRect(y*size+1.5,x.x*size+1.5,size-3,size-3);c.restore()}
+  function drawBlock(c,px,py,size,color){c.fillStyle=color;c.fillRect(px+1,py+1,size-2,size-2);c.fillStyle='rgba(255,255,255,.3)';c.fillRect(px+2,py+2,size-4,4);c.strokeStyle='rgba(32,22,44,.22)';c.strokeRect(px+1.5,py+1.5,size-3,size-3)}
+  function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#302a42';ctx.fillRect(0,0,300,600);
+    ctx.strokeStyle='rgba(255,255,255,.055)';ctx.lineWidth=1;for(let x=0;x<=COLS;x++){ctx.beginPath();ctx.moveTo(x*SIZE+.5,0);ctx.lineTo(x*SIZE+.5,600);ctx.stroke()}for(let y=0;y<=ROWS;y++){ctx.beginPath();ctx.moveTo(0,y*SIZE+.5);ctx.lineTo(300,y*SIZE+.5);ctx.stroke()}
+    for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(board[y][x])drawBlock(ctx,x*SIZE,y*SIZE,SIZE,COLORS[board[y][x]]);
+    if(piece){let ghost={...piece,y:piece.y};while(!collision(ghost,0,1))ghost.y++;for(let y=0;y<ghost.m.length;y++)for(let x=0;x<ghost.m[y].length;x++)if(ghost.m[y][x]&&ghost.y+y>=0)drawBlockAlpha(ctx,(ghost.x+x)*SIZE,(ghost.y+y)*SIZE,SIZE,COLORS[ghost.type],.23);
+      for(let y=0;y<piece.m.length;y++)for(let x=0;x<piece.m[y].length;x++)if(piece.m[y][x]&&piece.y+y>=0)drawBlock(ctx,(piece.x+x)*SIZE,(piece.y+y)*SIZE,SIZE,COLORS[piece.type]);}
+  }
+  function drawBlockAlpha(c,x,y,s,color,a){c.save();c.globalAlpha=a;c.fillStyle=color;c.fillRect(x+2,y+2,s-4,s-4);c.strokeStyle=color;c.strokeRect(x+3,y+3,s-6,s-6);c.restore()}
+  function drawPreview(c,cv,type){c.clearRect(0,0,cv.width,cv.height);if(!type)return;const m=SHAPES[type],size=18,w=m[0].length*size,h=m.length*size,ox=(cv.width-w)/2,oy=(cv.height-h)/2;for(let y=0;y<m.length;y++)for(let x=0;x<m[y].length;x++)if(m[y][x])drawBlock(c,ox+x*size,oy+y*size,size,COLORS[type])}
+  function drawPreviews(){drawPreview(nextCtx,nextCanvas,nextPiece?.type);drawPreview(holdCtx,holdCanvas,held)}
+  function reset(){cancelAnimationFrame(raf);board=newBoard();bag=[];held=null;canHold=true;score=0;lines=0;level=1;dropInterval=850;dropCounter=0;lastTime=0;paused=false;gameOver=false;running=true;started=true;piece=null;nextPiece=makePiece(pullType());spawn();updateStats();$('startOverlay').classList.add('hidden');$('status').textContent='♡ In the zone';$('pauseBtn').textContent='Ⅱ Pause';$('sideNote').textContent='“One piece at a time. You’ve got this.”';raf=requestAnimationFrame(loop);draw()}
+  function endGame(){running=false;gameOver=true;paused=false;$('status').textContent='♡ Game over';$('startOverlay').classList.remove('hidden');$('startOverlay').innerHTML='<div class="overlay-box"><div class="overlay-spark">✧ ♡ ✧</div><div class="overlay-title">The club believes in you</div><div class="overlay-copy">You scored '+score.toLocaleString()+' points.<br>Every ending can be a new beginning.</div><button class="primary" id="againBtn">Try again</button></div>';$('againBtn').addEventListener('click',reset);sfx(110,.25);draw()}
+  function togglePause(){if(!started||gameOver)return;paused=!paused;$('pauseBtn').textContent=paused?'▶ Resume':'Ⅱ Pause';$('status').textContent=paused?'♡ Taking a break':'♡ In the zone';if(!paused){lastTime=0;raf=requestAnimationFrame(loop)}else cancelAnimationFrame(raf)}
+  function loop(time=0){if(!running||paused)return;const delta=Math.min(100,Math.max(0,time-lastTime));lastTime=time;dropCounter+=delta;const interval=softDropping?Math.min(55,dropInterval/12):dropInterval;if(dropCounter>interval){stepDown(softDropping);dropCounter=0}raf=requestAnimationFrame(loop)}
+  function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2100)}
+  function showQuote(){const linesQ=['“Even the smallest words can bloom.”','“A poem is a little world you can keep.”','“You are allowed to start over.”','“There is a kind of magic in ordinary afternoons.”'];$('quote').textContent=linesQ[Math.floor(Math.random()*linesQ.length)];$('quoteBy').textContent='— A note left on the clubroom desk'}
+  // Original Web Audio music: soft, generated piano-like tones; no game soundtrack is embedded.
+  let audio=null,musicTimer=null,musicOn=false,noteIndex=0;
+  const melody=[659.25,783.99,880,783.99,587.33,659.25,523.25,587.33,698.46,783.99,659.25,587.33,523.25,587.33,659.25,523.25];
+  const chords=[[261.63,329.63,392],[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66]];
+  function getAudio(){if(!audio){const AC=window.AudioContext||window.webkitAudioContext;if(AC)audio=new AC()}if(audio&&audio.state==='suspended')audio.resume();return audio}
+  function tone(freq,duration=.18,volume=.05,wave='sine'){const a=getAudio();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=wave;o.frequency.value=freq;g.gain.setValueAtTime(.0001,a.currentTime);g.gain.exponentialRampToValueAtTime(volume,a.currentTime+.015);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+duration);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+duration+.03)}
+  function sfx(freq=440,duration=.06){if(musicOn)tone(freq,duration,.025,'triangle')}
+  function musicTick(){if(!musicOn)return;const i=noteIndex%melody.length;const a=getAudio();if(!a)return;const chord=chords[Math.floor(noteIndex/4)%chords.length];tone(melody[i],.28,.018,'triangle');if(noteIndex%4===0){chord.forEach((f,j)=>setTimeout(()=>{if(musicOn)tone(f,.45,.012,'sine')},j*23))}noteIndex++}
+  function toggleMusic(){musicOn=!musicOn;$('musicBtn').textContent=musicOn?'♫ Club music: on':'♫ Club music: off';$('musicBtn').setAttribute('aria-pressed',String(musicOn));if(musicOn){getAudio();musicTick();musicTimer=setInterval(musicTick,310);toast('A little melody for the clubroom ♫')}else{clearInterval(musicTimer);musicTimer=null}}
+  // Hidden LowTierGod compilation streams. These are external YouTube embeds, not bundled audio files;
+  // the YouTube compilation necessarily needs internet access and browser autoplay permission.
+  const hiddenOstPlayer=$('hiddenOstPlayer');
+  const ostToggle=$('ostToggle');
+  const ostTracks=[
+    {id:'Ej2DqzVBMb4',name:'Ultimate LowTierGod Rage Compilation',start:58},
+    {id:'8jKDcgaH6PI',name:'Ultimate LowTierGod Rage Compilation — January 2026',start:0},
+    {id:'sioXF-kZak0',name:'LowTierGod Lowlight Compilation of 2025',start:0},
+    {id:'nk16YS1Ro20',name:'LowTierGod Obliterated by King — Tekken 8',start:0}
+  ];
+  let ostTrackIndex=0;
+  let ostEnabled=true;
+  let ostLongPressTimer=null;
+  let ostLongPressTriggered=false;
+  try{ostEnabled=localStorage.getItem('ddlc-hidden-ost-off')!=='1'}catch(_){ostEnabled=true}
+  function ostUrl(){
+    const queue=ostTracks[ostTrackIndex].id;
+    return 'https://www.youtube-nocookie.com/embed/'+ostTracks[ostTrackIndex].id+
+      '?autoplay=1&mute=0&controls=0&disablekb=1&playsinline=1&rel=0&modestbranding=1&loop=1&enablejsapi=1&start='+ostTracks[ostTrackIndex].start+'&playlist='+encodeURIComponent(queue);
+  }
+  function updateOstButton(){
+    ostToggle.textContent=ostEnabled?'♫ OST':'♪ OST';
+    ostToggle.setAttribute('aria-pressed',String(ostEnabled));
+    ostToggle.title=ostEnabled?'Turn the hidden LowTierGod soundtrack off (hold to change compilation)':'Turn the hidden LowTierGod soundtrack on';
+    ostToggle.setAttribute('aria-label',ostEnabled?'Stop hidden LowTierGod soundtrack':'Start hidden LowTierGod soundtrack');
+  }
+  function startHiddenOst(){
+    if(!ostEnabled)return;
+    if(musicOn)toggleMusic();
+    hiddenOstPlayer.src=ostUrl();
+    updateOstButton();
+  }
+  function stopHiddenOst(){
+    hiddenOstPlayer.src='about:blank';
+    updateOstButton();
+  }
+  function toggleHiddenOst(){
+    ostEnabled=!ostEnabled;
+    try{localStorage.setItem('ddlc-hidden-ost-off',ostEnabled?'0':'1')}catch(_){}
+    if(ostEnabled){startHiddenOst();toast('Hidden rage OST enabled. Browser autoplay may need a tap.')}else{stopHiddenOst();toast('Rage OST off. Peace has returned to the clubroom.');}
+  }
+  function cycleHiddenOst(){
+    ostTrackIndex=(ostTrackIndex+1)%ostTracks.length;
+    if(ostEnabled)startHiddenOst();
+    toast('OST changed: '+ostTracks[ostTrackIndex].name);
+  }
+  // Attempt autoplay as soon as the document opens. Most mobile browsers block audible
+  // autoplay until a gesture; the first tap/key retries playback without exposing the player.
+  if(ostEnabled){setTimeout(startHiddenOst,650)}else{updateOstButton()}
+  const retryOstFromGesture=()=>{
+    if(!ostEnabled||!hiddenOstPlayer.contentWindow)return;
+    try{
+      hiddenOstPlayer.contentWindow.postMessage(JSON.stringify({event:'command',func:'unMute',args:[]}), '*');
+      hiddenOstPlayer.contentWindow.postMessage(JSON.stringify({event:'command',func:'setVolume',args:[65]}), '*');
+      hiddenOstPlayer.contentWindow.postMessage(JSON.stringify({event:'command',func:'playVideo',args:[]}), '*');
+    }catch(_){}
+  };
+  window.addEventListener('pointerdown',retryOstFromGesture,{once:true,passive:true});
+  window.addEventListener('keydown',retryOstFromGesture,{once:true});
+  ostToggle.addEventListener('click',()=>{
+    if(ostLongPressTriggered){ostLongPressTriggered=false;return;}
+    toggleHiddenOst();
+  });
+  ostToggle.addEventListener('pointerdown',()=>{
+    ostLongPressTriggered=false;
+    ostLongPressTimer=setTimeout(()=>{ostLongPressTriggered=true;cycleHiddenOst()},750);
+  });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>ostToggle.addEventListener(ev,()=>clearTimeout(ostLongPressTimer)));
+  // Remote DDLC sprite previews are progressive enhancements; the bundled SVG portraits remain visible offline.
+  document.querySelectorAll('.art-frame .official-art').forEach(img=>{
+    const markLoaded=()=>img.closest('.art-frame')?.classList.add('has-official');
+    if(img.complete&&img.naturalWidth>0)markLoaded();
+    img.addEventListener('load',markLoaded,{once:true});
+    img.addEventListener('error',()=>img.closest('.art-frame')?.classList.remove('has-official'),{once:true});
+  });
+  const poems=[
+    'Pink petals drift\nA quiet room, a little light\nOne more line disappears\nAnd hope takes shape again.',
+    'A page turns softly\nThe afternoon holds its breath\nSmall squares fall like rain\nWe make something lovely.',
+    'Somewhere in the margins\nA secret waits in violet ink\nRead between the lines\nThe club is still here.',
+    'A ribbon in the breeze\nA cupcake shared at four\nA book left open\nA knock upon the door.'
+  ];
+  function openModal(title,text,art='✿'){ $('modalTitle').textContent=title;$('modalText').textContent=text;$('modalArt').textContent=art;$('modal').classList.add('open');$('modalOk').focus() }
+  function closeModal(){$('modal').classList.remove('open')}
+  const memberNotes={
+    sayori:['Sayori','“I was saving you a seat! And maybe a snack. Mostly a snack.”','☀'],
+    natsuki:['Natsuki','“H-Hey! Don’t think I made these cupcakes just for you. …Okay, maybe one.”','🧁'],
+    yuri:['Yuri','“I found a book with a passage about falling stars. It reminded me of this little game.”','📖'],
+    monika:['Monika','“You’re doing great. Remember: the best part is that you get to keep playing.”','♫']
+  };
+  document.querySelectorAll('.club-card').forEach(btn=>btn.addEventListener('click',()=>{const id=btn.dataset.member;const n=memberNotes[id];openModal(n[0],n[1],n[2]);if(id==='monika'){monikaClicks++;if(monikaClicks===4)toast('Monika seems very happy you came by…');if(monikaClicks>=7)activateGlitch('You found me. Just Monika.');}if(id==='sayori'&&++sayoriClicks===5){openModal('A ribbon for you','Sayori tied a tiny ribbon around your score. Keep it somewhere safe.','🎀');toast('Secret found: Sayori’s ribbon!')}if(id==='yuri'&&++yuriClicks===5){document.body.style.setProperty('--lav','#b69add');toast('Secret found: Yuri’s violet bookmark.')}if(id==='natsuki'&&++natsukiClicks===5){openModal('Secret recipe','A little sugar, a little courage, and a lot of sprinkles.','🧁')}}));
+  function activateGlitch(message){if(glitchMode)return;glitchMode=true;document.body.classList.add('glitch-mode');document.querySelector('.page').classList.add('glitch');openModal('Just Monika',message+'\n\n…Anyway, shall we keep playing?','♡');setTimeout(()=>document.querySelector('.page').classList.remove('glitch'),1800);}
+  function openPoem(){openModal('A poem for you',poems[Math.floor(Math.random()*poems.length)],'✎')}
+  $('poemBtn').addEventListener('click',openPoem);$('musicBtn').addEventListener('click',toggleMusic);$('modalClose').addEventListener('click',closeModal);$('modalOk').addEventListener('click',closeModal);$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
+  $('startBtn').addEventListener('click',reset);$('pauseBtn').addEventListener('click',togglePause);$('restartBtn').addEventListener('click',reset);
+  document.querySelectorAll('[data-action]').forEach(btn=>{
+    const action=btn.dataset.action;
+    const run=()=>{if(action==='left')move(-1);else if(action==='right')move(1);else if(action==='down')stepDown(true);else if(action==='rotate')rotate();else if(action==='drop')hardDrop();else if(action==='hold')holdPiece();else if(action==='pause')togglePause();else if(action==='restart')reset()};
+    const stop=()=>{if(btn._repeat){clearInterval(btn._repeat);btn._repeat=null}};
+    btn.addEventListener('pointerdown',e=>{e.preventDefault();try{btn.setPointerCapture(e.pointerId)}catch(_){}run();if(action==='left'||action==='right'||action==='down'){stop();btn._repeat=setInterval(run,115)}});
+    ['pointerup','pointerleave','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,stop));
+    btn.addEventListener('contextmenu',e=>e.preventDefault());
+  });
+  const keyMap={ArrowLeft:()=>move(-1),ArrowRight:()=>move(1),ArrowDown:()=>stepDown(true),ArrowUp:rotate,' ':hardDrop,KeyX:rotate,KeyZ:()=>{if(!running||paused||!piece)return;const m=rotateMatrix(piece.m,-1);if(!collision(piece,0,0,m))piece.m=m;draw()},KeyC:holdPiece,KeyP:togglePause,KeyR:reset};
+  document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowDown'){softDropping=true;return}const fn=keyMap[e.key]||keyMap[e.code];if(fn&&!e.repeat)fn();if(e.key==='Escape')closeModal();
+    if(e.key.length===1){secretBuffer=(secretBuffer+e.key.toLowerCase()).slice(-12);if(secretBuffer.endsWith('justmonika'))activateGlitch('You remembered the words. Just Monika.')}});
+  document.addEventListener('keyup',e=>{if(e.key==='ArrowDown')softDropping=false});
+  window.addEventListener('blur',()=>{softDropping=false});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused)togglePause()});
+  // Swipe left/right to move, swipe down to drop, tap the board to rotate.
+  let touchStart=null;const wrap=$('boardWrap');wrap.addEventListener('touchstart',e=>{const t=e.changedTouches[0];touchStart={x:t.clientX,y:t.clientY,time:Date.now()}},{passive:true});wrap.addEventListener('touchend',e=>{if(!touchStart)return;const t=e.changedTouches[0],dx=t.clientX-touchStart.x,dy=t.clientY-touchStart.y;touchStart=null;if(Math.max(Math.abs(dx),Math.abs(dy))<18){rotate();return}if(Math.abs(dx)>Math.abs(dy)){const n=Math.max(1,Math.min(4,Math.round(Math.abs(dx)/42)));for(let i=0;i<n;i++)move(dx>0?1:-1)}else if(dy>0){if(dy>95)hardDrop();else stepDown(true)}else rotate()},{passive:true});
+  // Konami code: ↑ ↑ ↓ ↓ ← → ← → B A
+  document.addEventListener('keydown',e=>{konami.push(e.key);if(konami.length>10)konami.shift();if(konami.join(',')==='ArrowUp,ArrowUp,ArrowDown,ArrowDown,ArrowLeft,ArrowRight,ArrowLeft,ArrowRight,b,a'){toast('Secret unlocked: the clubroom remembers!');openModal('A familiar little secret','You found the hidden clubroom code. Thanks for staying after school.','✧');if(!musicOn)toggleMusic()}});
+  board=newBoard();nextPiece=makePiece(pullType());drawPreviews();draw();updateStats();
+})();
+</script>
+</body>
+</html>
