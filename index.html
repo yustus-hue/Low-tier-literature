@@ -26,6 +26,8 @@
   .subtitle{font-size:12px;letter-spacing:2.6px;text-transform:uppercase;color:#a27f9c;margin-top:6px;font-weight:800}
   .header-actions{display:flex;gap:9px;align-items:center}
   #musicBtn[hidden]{display:none!important}
+  #themeBtn{display:inline-flex!important;visibility:visible!important;align-items:center;gap:5px;}
+  body.dark-mode #themeBtn{background:#302638!important;border-color:#59445f!important;color:#f0d7e9!important;}
   .pill{border:1px solid #e8cbdc;background:#fff9f6b8;border-radius:999px;padding:9px 13px;font-size:12px;font-weight:800;color:#936e91;box-shadow:0 4px 12px #9a6d8b10}
   .pill:hover,.pill:focus-visible{background:white;outline:2px solid #e6a8c4}
   .club-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
@@ -394,7 +396,6 @@
     <span>✿ A fan-made block game · Not affiliated with Team Salvato</span>
     <span class="asset-credit">Local illustrated fallback portraits always work offline · official sprite previews from <a href="https://www.spriters-resource.com/pc_computer/dokidokiliteratureclub/" target="_blank" rel="noopener noreferrer">The Spriters Resource</a> load when an internet connection is available</span>
   </div>
-  <div class="ost-bottom-row"><button class="ost-symbol" id="ostToggle" type="button" aria-pressed="true" aria-label="Turn hidden soundtrack off" title="Toggle hidden soundtrack; hold to change track">♫</button></div>
 </div>
 <nav class="touch-dock" id="touchDock" aria-label="Pinned touch controls">
   <div class="dock-heading"><span>✿ TOUCH CONTROLS</span><span class="dock-hint">Hold ← / → / ↓ to repeat</span></div>
@@ -414,6 +415,7 @@
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="modal-card"><button class="modal-close" id="modalClose" aria-label="Close">×</button><div class="modal-art" id="modalArt">✿</div><h2 id="modalTitle">A little note</h2><p id="modalText"></p><button class="primary" id="modalOk">Back to the club</button></div>
 </div>
+<div class="ost-bottom-row"><button class="ost-symbol" id="ostToggle" type="button" aria-pressed="true" aria-label="Turn hidden soundtrack off" title="Tap to toggle soundtrack; hold to change compilation">♫</button></div>
 <script>
 (() => {
   'use strict';
@@ -509,11 +511,11 @@
   // the YouTube compilation necessarily needs internet access and browser autoplay permission.
   const hiddenOstPlayer=$('hiddenOstPlayer');
   const ostToggle=$('ostToggle');
+  // A troll-channel uploads roster, not the official LowTierGod channel.
+  // Yickadee Yuks is a third-party LTG troll/compilation channel with 145 uploads.
+  // YouTube supplies the channel's upload playlist; shuffle is enabled through the player API.
   const ostTracks=[
-    {id:'Ej2DqzVBMb4',name:'Ultimate LowTierGod Rage Compilation',start:58},
-    {id:'8jKDcgaH6PI',name:'Ultimate LowTierGod Rage Compilation — January 2026',start:0},
-    {id:'sioXF-kZak0',name:'LowTierGod Lowlight Compilation of 2025',start:0},
-    {id:'nk16YS1Ro20',name:'LowTierGod Obliterated by King — Tekken 8',start:0}
+    {channelId:'UCzC7TJnZ7B9Hh6PFWS5ZScA',name:'Yickadee Yuks — troll-channel uploads (145 videos)'}
   ];
   let ostTrackIndex=0;
   let ostEnabled=true;
@@ -523,11 +525,12 @@
   let ostFrameLoaded=false;
   let ostUserInteracted=false;
   let ostUnmuteAttempts=0;
-  function ostUrl(){
+  function ostUrl(muted=true){
     const track=ostTracks[ostTrackIndex];
     const origin=location.origin && location.origin!=='null' ? '&origin='+encodeURIComponent(location.origin) : '';
-    return 'https://www.youtube-nocookie.com/embed/'+track.id+
-      '?autoplay=1&mute=1&controls=0&disablekb=1&playsinline=1&rel=0&modestbranding=1&loop=1&enablejsapi=1&start='+track.start+'&playlist='+encodeURIComponent(track.id)+origin;
+    return 'https://www.youtube-nocookie.com/embed?autoplay=1&mute='+(muted?'1':'0')+
+      '&controls=0&disablekb=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&listType=user_uploads&list='+
+      encodeURIComponent(track.channelId)+'&shuffle=1'+origin;
   }
   function updateOstButton(){
     ostToggle.textContent='♫';
@@ -545,17 +548,22 @@
     sendOstCommand('unMute');
     sendOstCommand('setVolume',[75]);
     sendOstCommand('playVideo');
+    sendOstCommand('setShuffle',[true]);
     if(ostUnmuteAttempts<5)setTimeout(()=>{if(ostEnabled)unmuteOstAfterGesture()},350);
   }
   hiddenOstPlayer.addEventListener('load',()=>{
     ostFrameLoaded=true;
-    if(ostUserInteracted)unmuteOstAfterGesture();
+    // Shuffle the channel upload roster and advance so a fresh random item starts per visit.
+    sendOstCommand('setShuffle',[true]);
+    setTimeout(()=>{if(ostEnabled){sendOstCommand('nextVideo');if(ostUserInteracted)unmuteOstAfterGesture()}},500);
   });
   function startHiddenOst(){
     if(!ostEnabled)return;
     if(musicOn)toggleMusic();
     ostFrameLoaded=false;ostUnmuteAttempts=0;
-    hiddenOstPlayer.src=ostUrl();
+    // If a real gesture has happened, request an audible autoplay directly in the
+    // iframe navigation. This is more reliable than trying to unmute asynchronously.
+    hiddenOstPlayer.src=ostUrl(false);
     updateOstButton();
     if(ostUserInteracted){setTimeout(unmuteOstAfterGesture,900)}
   }
@@ -573,18 +581,19 @@
     if(ostEnabled)startHiddenOst();
     toast('OST changed: '+ostTracks[ostTrackIndex].name);
   }
-  // Start muted on load: browsers commonly block audible autoplay. The first page
-  // interaction is used to unmute the already-playing stream; the bottom glyph can
-  // always be tapped to explicitly start it with a user gesture.
+  // Request audible autoplay immediately on page load. Browsers may still block
+  // unprompted sound; on the first real gesture, explicitly play/unmute the stream.
   if(ostEnabled){setTimeout(startHiddenOst,650)}else{updateOstButton()}
-  const noteFirstGesture=()=>{
-    if(!ostEnabled)return;
+  const noteFirstGesture=(event)=>{
+    if(!ostEnabled || event?.target?.closest?.('#ostToggle'))return;
     ostUserInteracted=true;
-    if(ostFrameLoaded)unmuteOstAfterGesture();
-    else if(!hiddenOstPlayer.src || hiddenOstPlayer.src==='about:blank')startHiddenOst();
+    // Do not reload/restart the compilation: ask the already-loaded player to play audibly.
+    unmuteOstAfterGesture();
+    window.removeEventListener('pointerdown',noteFirstGesture,true);
+    window.removeEventListener('keydown',noteFirstGesture,true);
   };
-  window.addEventListener('pointerdown',noteFirstGesture,{once:true,passive:true});
-  window.addEventListener('keydown',noteFirstGesture,{once:true});
+  window.addEventListener('pointerdown',noteFirstGesture,true);
+  window.addEventListener('keydown',noteFirstGesture,true);
   ostToggle.addEventListener('click',()=>{
     if(ostLongPressTriggered){ostLongPressTriggered=false;return;}
     toggleHiddenOst();
